@@ -1,0 +1,78 @@
+{
+  "name": "zhilian-ai",
+  "description": "知练 AI · 本地题库与智能刷题助手",
+  "author": "Zhilian AI Contributors",
+  "license": "MIT",
+  "engines": { "node": ">=22.13.0" },
+  "main": "electron/main.cjs",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:win": "npm run build && electron-builder --win",
+    "desktop": "npm run build && electron .",
+    "preview": "vite preview",
+    "preview:lan": "vite preview --mode lan --host 0.0.0.0 --port 4173 --strictPort",
+    "android:sync": "npm run build && npx cap sync android",
+    "test": "playwright test"
+  },
+  "build": {
+    "appId": "com.zhilian.aiquiz",
+    "productName": "知练 AI",
+    "directories": { "output": "release" },
+    "asar": true,
+    "npmRebuild": false,
+    "publish": null,
+    "files": ["dist/**/*", "electron/main.cjs", "LICENSE", "!node_modules/**/*"],
+    "win": {
+      "icon": "public/icon-512.png",
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "artifactName": "zhilian-ai-windows-setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "portable": {
+      "artifactName": "zhilian-ai-windows-portable-${version}-${arch}.${ext}"
+    }
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "dexie": "^4.2.1",
+    "dexie-react-hooks": "^4.2.0",
+    "jszip": "^3.10.2",
+    "katex": "^0.16.47",
+    "lucide-react": "^0.562.0",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.12.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@playwright/test": "^1.57.0",
+    "@tailwindcss/vite": "^4.1.18",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "tailwindcss": "^4.1.18",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}
