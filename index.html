@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // Web 和安卓需要从站点根路径加载深层路由的资源。
+      if (location.protocol === 'https:' || location.protocol === 'http:') {
+        const base = document.createElement('base')
+        base.href = '/'
+        document.head.append(base)
+      }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#008968" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <title>知练 AI · 刷题助手</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

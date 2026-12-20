@@ -1,0 +1,139 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号，例如 v1.0.0 或 v1.0.0-rc.1'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  INPUT_VERSION: ${{ inputs.version }}
+  CAPACITOR_TELEMETRY_DISABLED: '1'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+      - name: 校验版本号
+        id: meta
+        run: node .github/scripts/version.cjs
+      # Electron、PDF.js 和 Capacitor 8 需要更新的 Node 运行时。
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: 设置桌面版版本号
+        env:
+          APP_VERSION: ${{ steps.meta.outputs.version }}
+        run: npm version "$env:APP_VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+      - run: npm run build:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: 检查安装版和便携版
+        shell: pwsh
+        run: |
+          foreach ($kind in 'setup','portable') {
+            if (!(Test-Path "release/zhilian-ai-windows-$kind-*.exe")) { throw "Missing $kind" }
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: release/*.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+      - name: 校验版本号
+        id: meta
+        run: node .github/scripts/version.cjs
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: 准备 Android SDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"'
+      # 使用 Java 21 编译 Capacitor 的 Java 21 源码。
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: 构建并检查调试包
+        working-directory: android
+        env:
+          ZHILIAN_VERSION: ${{ steps.meta.outputs.version }}
+          ZHILIAN_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          mv app/build/outputs/apk/debug/app-debug.apk ../zhilian-ai-android.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify ../zhilian-ai-android.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: zhilian-ai-android.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  create-release:
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ needs.build-windows.outputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build-windows.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: 知练 AI ${{ needs.build-windows.outputs.tag }}
+          prerelease: ${{ needs.build-windows.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            Windows x64 提供安装版（setup）和免安装版（portable），均未签名。
+            Android 为调试包，签名可能随构建变化。更新或卸载前请先导出备份。
+          files: |
+            packages/zhilian-ai-windows-setup-*.exe
+            packages/zhilian-ai-windows-portable-*.exe
+            packages/zhilian-ai-android.apk
