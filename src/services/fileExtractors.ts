@@ -1,3 +1,4 @@
+import { blankCount } from './questionTypes'
 import { normalizeDraft } from './importParser'
 
 export const columns = {
@@ -59,8 +60,16 @@ export function sheetDrafts({ rows, mapping }: Sheet) {
   return rows.map(row => {
     const value = (key: Column) => String(row[mapping[key]] ?? '').trim()
     const options = Array.from('ABCDEF', key => ({ key, text: value(key as Column) })).filter(o => o.text)
+    const type = value('type')
+    const stem = value('stem')
+    const raw = value('answer')
+    const count = blankCount(stem)
+    // 单元格内常以顿号、逗号分空；只在空位数吻合时拆分，避免拆开数字及公式。
+    const parts = raw.split(/[,，、]/)
+    const answer = (/填空|fill|blank/i.test(type) || (!type && !options.length)) &&
+      count > 1 && parts.length === count && !raw.includes('$') ? parts : raw
     return normalizeDraft({
-      sourceNumber: value('sourceNumber'), stem: value('stem'), type: value('type'), options, answer: value('answer'),
+      sourceNumber: value('sourceNumber'), stem, type, options, answer,
       officialExplanation: value('officialExplanation'), tags: value('tags'),
     })
   })

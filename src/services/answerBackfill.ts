@@ -285,8 +285,8 @@ export function syncGroupOptions(drafts: DraftQuestion[], source: DraftQuestion)
 
 // 各题号按题型分栈。只维护未回答题，每个块只需比较兼容栈顶的位置。
 const compatible: Record<TargetType, DraftQuestion['type'][]> = {
-  single: ['single'], multiple: ['multiple'], judge: ['judge'], short: ['short'],
-  choice: ['single', 'multiple'], any: ['single', 'multiple', 'judge', 'short'],
+  single: ['single'], multiple: ['multiple'], judge: ['judge'], fill: ['fill'], short: ['short'],
+  choice: ['single', 'multiple'], any: ['single', 'multiple', 'judge', 'fill', 'short'],
 }
 
 export function autoBackfillAnswers(timeline: TimelineEvent[]) {
@@ -315,6 +315,8 @@ export function autoBackfillAnswers(timeline: TimelineEvent[]) {
         const candidate = bucket?.get(type)?.at(-1)
         if (candidate && (!nearest || candidate.docOrder > nearest.docOrder)) nearest = candidate
       }
+      // 旧协议把填空也归入 short，仅在没有同号简答时兼容。
+      if (!nearest && event.targetType === 'short') nearest = bucket?.get('fill')?.at(-1)
       const answer = nearest ? normalizeAnswers(nearest.type, item.answer) : []
       if (!nearest || !answer.length) { unmatchedAnswerCount++; continue }
       bucket!.get(nearest.type)!.pop()

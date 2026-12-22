@@ -4,6 +4,8 @@ import { Trash2, BookOpenCheck, ListOrdered, RotateCcw, Shuffle, BookOpen, Calen
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { deleteBank, getBankSummaries, seedSampleBank } from '../db/database'
 
+import { questionTypes, typeOrder, typeColors } from '../services/questionTypes'
+import { modes } from '../services/practice'
 import { isSample } from '../db/sample'
 import { StudyCalendar } from '../components/StudyCalendar'
 import { Modal } from '../components/Modal'
@@ -167,6 +169,12 @@ export function BankHome() {
             <button className="delete-bank" aria-label="删除题库"
               title="删除题库" onClick={() => setRemoving(bank)}><Trash2 size={17}/></button>
           </div>
+          <div className="type-filters mt-4" aria-label="按题型练习">
+            {typeOrder.map(type => bank.counts[type] > 0 && <Link key={type}
+              to={`/practice/${bank.id}?type=${type}`} className={'type-chip ' + typeColors[type]}>
+              {questionTypes[type].slice(0, -1)} ({bank.counts[type]})
+            </Link>)}
+          </div>
           <div className="bank-stats">
             <span>共 <b>{bank.total}</b> 题</span><span>错题 <b>{bank.wrong}</b> 道</span>
             <span>已刷 <b>{bank.done}</b> / {bank.total}</span><strong>{percent}%</strong>
@@ -174,8 +182,12 @@ export function BankHome() {
           <div className="bank-progress">
             <div className="h-full rounded-full bg-brand" style={{width: 100 * bank.done / (bank.total || 1) + '%'}}/>
           </div>
+          {bank.resume && <Link className="btn primary mt-4 w-full flex-wrap" to={bank.resume.url}>
+            继续刷题 (第 {bank.resume.position} / {bank.resume.total} 题)
+            <span className="text-xs opacity-90">{modes[bank.resume.mode]}{bank.resume.wrongOnly && ' · 仅错题'}{bank.resume.type !== 'all' && ' · ' + questionTypes[bank.resume.type]}</span>
+          </Link>}
           <div className="bank-actions">
-            <Link className="btn primary" to={`/practice/${bank.id}?mode=sequential`}><ListOrdered size={17}/>顺序刷题</Link>
+            <Link className={bank.resume ? 'btn secondary' : 'btn primary'} to={`/practice/${bank.id}?mode=sequential`}><ListOrdered size={17}/>顺序刷题</Link>
             <Link className="btn secondary" to={`/practice/${bank.id}?mode=random`}><Shuffle size={17}/>随机刷题</Link>
             <Link className="btn secondary" to={`/practice/${bank.id}?mode=recite`}><BookOpenCheck size={17}/>背题模式</Link>
           </div>

@@ -336,3 +336,47 @@
     *, *::before, *::after { transition-duration: 0s !important; }
   }
 }
+
+/* 题型标签与筛选沿用同一套配色。 */
+.type-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.tone-green { --tone: var(--color-brand) }
+.tone-blue { --tone: #3b61b7 }
+.tone-gold { --tone: #975808 }
+.tone-cyan { --tone: #087489 }
+.tone-purple { --tone: #7851ae }
+.dark .tone-blue { --tone: #a6c2ff }
+.dark .tone-gold { --tone: #ffc879 }
+.dark .tone-cyan { --tone: #7adcec }
+.dark .tone-purple { --tone: #d1b5ff }
+.type-chip, .history-badge {
+  display: inline-flex; gap: 4px; align-items: center; justify-content: center;
+  border-radius: 10px; padding: 6px 11px; font-size: 13px; font-weight: 600;
+  line-height: 1.5; font-variant-numeric: tabular-nums;
+}
+.type-chip {
+  background: var(--surface, white); color: var(--color-muted); border: 1px solid var(--color-line);
+  min-height: 36px; transition: background-color .15s, color .15s;
+}
+.type-chip:disabled { opacity: .55 }
+.badge[class*="tone-"], .bank .type-chip, .history-badge,
+.type-chip:is([aria-pressed=true],:enabled:hover), .bank .type-chip:hover {
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface, white));
+  color: var(--tone);
+}
+.bank .type-chip { min-height: 30px; padding: 4px 9px; border-radius: 8px; font-size: 12px; border-color: transparent }
+.type-chip:is([aria-pressed=true],:enabled:hover), .bank .type-chip:hover {
+  border-color: color-mix(in srgb, var(--tone) 60%, transparent);
+}
+.history-badge, .only-wrong { --tone: #be354c }
+.dark :is(.history-badge, .only-wrong) { --tone: #ffa0ae }
+.history-badge { font-size: 12px; padding: 4px 9px }
+.number-cell.past-wrong { position: relative }
+.number-cell.past-wrong::after {
+  content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px;
+  border-radius: 50%; background: #ee455f; box-shadow: 0 0 0 1px var(--surface, white);
+}
+@media (max-width: 640px) {
+  .type-filters { gap: 6px }
+  .type-chip { padding-inline: 9px; font-size: 12px }
+  .bank .type-chip { min-height: 34px }
+}

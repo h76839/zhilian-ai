@@ -41,7 +41,7 @@ export async function prepareJobs(source: Source, signal: AbortSignal, report: (
         async run(cancel) {
           const url = pdf ? await pdf.jpeg(page, cancel) : await asDataUrl(file, cancel)
           const raw = await requestChatCompletion(settings, [system, imageMessage(url,
-            '按原序提取全部题目和参考答案块，纯答案页也要转录。' + fragmentPrompt +
+            '按原序提取全部题目和参考答案块，纯答案页也要转录。注意扫描图中的空括号和横线，填空题用 fill，保留空位；选择题和 B1 子题按原题型保留。' + fragmentPrompt +
             '\nB1 型共用选项优先归入 sharedOptionGroups。选项在题号范围上方、整页只有选项或子题在下一页时，也要保留该组。')], 'vision', cancel)
           const result = safeParseQuestionsJson(raw)
           if (!pdf && keep) for (const q of result.questions) q.imageBlobs = [file]

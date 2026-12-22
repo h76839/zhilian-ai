@@ -1,3 +1,5 @@
+import { clearProgress, latestProgress } from '../services/practiceProgress'
+import { countTypes, typeOrder, selfGraded } from '../services/questionTypes'
 import type { DraftQuestion } from '../services/importParser'
 import { isSample, sampleDescription, sampleName, sampleQuestions } from './sample'
 import Dexie, { type Table } from 'dexie'
@@ -71,16 +73,30 @@ export function seedSampleBank(action: 'initial' | 'create' | 'reset' = 'initial
 
 export const wrongQuestions = () => db.questions.where('wrongCount').above(0)
 
+// 利用现有 type 索引按主键统计，首页和答题卡无需加载所有题干和解析。
+export async function questionTypeIndex() {
+  const types = new Map<number, Question['type']>()
+  await Promise.all(typeOrder.map(async type => {
+    const ids = await db.questions.where('type').equals(type).primaryKeys()
+    for (const id of ids) types.set(id, type)
+  }))
+  return types
+}
+
 export function getBankSummaries() {
   return db.transaction('r', db.banks, db.questions, async () => {
     const banks = await db.banks.orderBy('createdAt').reverse().toArray()
     // 只读取主键，无需加载题干、解析或图片。
+    const types = await questionTypeIndex()
+    const favorites = new Set(await db.questions.where('isFavorite').equals(1).primaryKeys())
     const wrong = new Set(await wrongQuestions().primaryKeys())
     const done = new Set(await db.questions.orderBy('lastAnsweredAt').primaryKeys())
     return Promise.all(banks.map(async bank => {
       const ids = await db.questions.where('bankId').equals(bank.id!).primaryKeys()
       return {
         ...bank, id: bank.id!, total: ids.length,
+        counts: countTypes(ids.map(id => types.get(id)!)),
+        resume: latestProgress(bank.id!, ids, types, wrong, favorites),
         done: ids.filter(id => done.has(id)).length,
         wrong: ids.reduce((count, id) => count + Number(wrong.has(id)), 0),
       }
@@ -89,6 +105,7 @@ export function getBankSummaries() {
 }
 
 async function clearBankData(bankId: number) {
+  Dexie.currentTransaction?.on('complete', () => clearProgress(bankId))
   const ids = await db.questions.where('bankId').equals(bankId).primaryKeys()
   await db.aiChats.where('questionId').anyOf(ids).delete()
   await db.answerRecords.where('bankId').equals(bankId).delete()
@@ -128,7 +145,7 @@ export function importQuestions(target: Destination, drafts: DraftQuestion[]) {
       blobs.forEach((blob, i) => imageIds.set(blob, keys[i]))
     }
     const questions = drafts.map(({ sourceNumber, groupId, groupLabel, type, stem, options, answer, answerSource, officialExplanation, tags, imageBlobs }) => ({
-      bankId, sourceNumber, groupId, groupLabel, type, stem: stem.trim(), options: type === 'short' ? undefined : options, answer,
+      bankId, sourceNumber, groupId, groupLabel, type, stem: stem.trim(), options: selfGraded(type) ? undefined : options, answer,
       answerSource: answerSource ?? 'original', officialExplanation, tags, imageIds: imageBlobs?.map(blob => imageIds.get(blob)!),
       isFavorite: false, wrongCount: 0, consecutiveCorrect: 0, createdAt: now,
     }))

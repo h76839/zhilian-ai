@@ -1,3 +1,5 @@
+import { clearProgress } from './practiceProgress'
+import { typeOrder } from './questionTypes'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { z } from 'zod'
 import { db } from '../db/database'
@@ -23,7 +25,7 @@ const schema = z.object({
   banks: z.array(z.object({ id, name: text.trim().min(1), description: text.optional(), createdAt: time, updatedAt: time })),
   questions: z.array(z.object({
     id, bankId: id, sourceNumber: text.optional(), groupId: text.optional(), groupLabel: text.optional(),
-    type: z.enum(['single','multiple','judge','short']), stem: text, answer: strings,
+    type: z.enum(typeOrder), stem: text, answer: strings,
     answerSource: z.enum(['original','auto_matched','ai_inferred']).optional(),
     options: z.array(z.object({ key: text, text })).optional(),
     officialExplanation: text.optional(), aiExplanation: text.optional(), tags: strings.optional(),
@@ -173,6 +175,7 @@ export async function restoreBackup(data: PreparedBackup, mode: RestoreMode, res
     await db.answerRecords.bulkAdd(answerRecords.map(r => ({...mapBank(r),questionId:questionMap.get(r.questionId)!})))
     await db.aiChats.bulkAdd(aiChats.map(c => ({...withoutId(c),questionId:questionMap.get(c.questionId)!})))
   })
+  if (mode === 'overwrite') clearProgress()
   let warning = ''
   if (restoreSettings && data.settings) {
     try { saveSettings(data.settings) } catch { warning = '数据已导入，但设置保存失败，请检查本地存储权限。' }

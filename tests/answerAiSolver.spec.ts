@@ -86,7 +86,7 @@ test('补全流程先拼接 B1 和匹配原文，保留来源到备份，刷题�
     expect(body.model).toBe('text-test')
     expect(body.messages[0].content).toContain('不要输出详细解析')
     sent=JSON.parse(body.messages[1].content)
-    const answers={single:['C'],judge:['false'],multiple:['A','C'],short:['得分要点']}
+    const answers={single:['C'],judge:['false'],multiple:['A','C'],fill:['第一空','第二空'],short:['得分要点']}
     const rows=sent.map(q=>({tempId:q.tempId,answer:answers[q.type],officialExplanation:'不可保存'})).reverse()
     await route.fulfill({json:reply('说明\n~~~json\n'+JSON.stringify(rows)+'\n~~~')})
   })

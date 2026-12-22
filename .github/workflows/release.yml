@@ -118,6 +118,17 @@ jobs:
       group: release-${{ needs.build-windows.outputs.tag }}
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: 读取对应版本的发布说明
+        id: notes
+        env:
+          TAG: ${{ needs.build-windows.outputs.tag }}
+        run: |
+          if [[ -f "docs/releases/$TAG.md" ]]; then
+            echo "path=docs/releases/$TAG.md" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v8
         with:
           path: packages
@@ -130,6 +141,7 @@ jobs:
           prerelease: ${{ needs.build-windows.outputs.prerelease == 'true' }}
           generate_release_notes: true
           fail_on_unmatched_files: true
+          body_path: ${{ steps.notes.outputs.path }}
           body: |
             Windows x64 提供安装版（setup）和免安装版（portable），均未签名。
             Android 为调试包，签名可能随构建变化。更新或卸载前请先导出备份。

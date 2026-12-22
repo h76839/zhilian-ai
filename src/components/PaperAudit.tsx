@@ -1,3 +1,4 @@
+import { selfGraded } from '../services/questionTypes'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, FileSearch, PencilLine, Plus, Rows3, Undo2 } from 'lucide-react'
 import type { ImportPreview } from '../services/answerBackfill'
@@ -182,7 +183,7 @@ function PaperCheck({ paper, drafts, review, pdf, apply, edit, startId }: {
             const { next, id } = insertMissing(drafts,paper,active)
             edit(id,next)
           }}><Plus size={16}/>补录第 {active.number} 题</button>}
-          {active.type !== 'short' && !!active.number && <button className="btn secondary compact" onClick={() => {
+          {!selfGraded(active.type) && !!active.number && <button className="btn secondary compact" onClick={() => {
             setSelected(active); setKeyView(true); setAlign(!align)
           }}><Rows3 size={15}/>{align ? '返回原文' : '调整答案'}</button>}
         </div>}

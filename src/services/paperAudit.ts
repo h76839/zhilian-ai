@@ -1,3 +1,4 @@
+import { selfGraded } from './questionTypes'
 import type { ImportChunk, TimelineEvent } from './answerBackfill'
 import { joinAnswerRows, parseAnswerKeyText } from './answerMatcher'
 import { checkDraft, normalizeAnswers, normalizeDraft, type AnswerBlock, type DraftQuestion, type ImportResult } from './importParser'
@@ -106,7 +107,7 @@ function detectShift(bucket: Map<number, AuditRow>) {
 export function answerFocus(text: string, row: AuditRow) {
   const number = row.number
   const answer = row.refs[0]?.answer ?? []
-  if (row.type === 'short') return answer[0]?.slice(0, 24) ?? ''
+  if (selfGraded(row.type)) return answer[0]?.slice(0, 24) ?? ''
   if (!number) return ''
   const joined = joinAnswerRows(text)
   if (row.suspect) {
@@ -167,7 +168,8 @@ export function auditPaper(paper: Paper, drafts: Draft[]) {
         const available = [...buckets.keys()].filter(t => target === 'any' || isChoice(t))
         kind = fits.at(-1) ?? (available.length === 1 ? available[0] : 'single')
         if (fits.length > 1) for (const t of fits) get(t, n).issues.push('答案题型不明确')
-      } else kind = target
+      } else if (target === 'short' && !typesAt.get(n)?.has('short') && typesAt.get(n)?.has('fill')) kind = 'fill'
+      else kind = target
       get(kind, n).refs.push({ answer: normalizeAnswers(kind, item.answer), index: block.chunkIndex! })
     }
   }
@@ -187,7 +189,7 @@ export function auditPaper(paper: Paper, drafts: Draft[]) {
       }
       prior = row
     }
-    if (kind !== 'short') detectShift(bucket)
+    if (!selfGraded(kind)) detectShift(bucket)
     let lastChunk: number | undefined
     const suspects = new Map<number, SuspectRow>()
     if (isChoice(kind)) for (const range of paper.rows) {
@@ -198,7 +200,9 @@ export function auditPaper(paper: Paper, drafts: Draft[]) {
       if (!q) row.issues.push(row.refs.length ? '有答案无题目' : '疑似缺题')
       if (row.questions.length > 1) row.issues.push('题号重复')
       if (row.refs.length > 1) row.issues.push('多条参考答案')
-      if (q && row.refs.length === 1 && q.answer.length && !sameAnswers(q.answer, row.refs[0].answer)) {
+      if (q && row.refs.length === 1 && q.answer.length && !(kind === 'fill'
+        ? JSON.stringify(q.answer) === JSON.stringify(row.refs[0].answer)
+        : sameAnswers(q.answer, row.refs[0].answer))) {
         row.issues.push('与原答案不同')
       }
       row.suspect = suspects.get(row.number!)
@@ -244,7 +248,7 @@ export function insertMissing(drafts: Draft[], paper: Paper, row: AuditRow) {
 // 以原题号槽位对齐。缺题、重号和无效答案都会阻止整笔应用，避免压缩空位后继续串题。
 export function planAlignment(rows: AuditRow[], type: Kind, from: number, to: number, raw?: string) {
   const empty = { changes: [] as Draft[], sequence: '', error: '' }
-  if (type === 'short' || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 1 || to < from || to - from >= 200) {
+  if (selfGraded(type) || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 1 || to < from || to - from >= 200) {
     return { ...empty, error: '请选择连续的客观题范围，每次最多 200 题。' }
   }
   const byNumber = new Map(rows.filter(r => r.type === type).map(r => [r.number, r]))

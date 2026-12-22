@@ -11,6 +11,7 @@ function describe(question: Question) {
   const options = optionsFor(question)
   return [
     '题型：' + questionTypes[question.type],
+    question.type === 'fill' && '请按空位顺序逐空说明答案和依据，保留大小写、单位及公式。',
     question.groupLabel && '配伍题组：' + question.groupLabel,
     '题干：' + question.stem,
     options.length && '选项：\n' + options.map(o => o.key + '. ' + o.text).join('\n'),
@@ -38,7 +39,7 @@ export function buildExplainMessages(
 逐项说明易混选项或常见误区。若用户答错，具体指出所选答案错在哪里、漏选或多选了什么；简答题对照参考答案指出缺漏。未作答时不推测用户的错误。` },
     { role: 'user', content: [
       describe(question),
-      '用户作答：' + (userAnswer?.join('、').trim() || '未作答'),
+      '用户作答：' + (userAnswer?.map(a => question.type === 'fill' && !a.trim() ? '（未填）' : a).join('、').trim() || '未作答'),
       '判分结果：' + status,
     ].join('\n\n') },
   ]

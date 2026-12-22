@@ -1,3 +1,5 @@
+import { TypeFilterBar } from './TypeFilterBar'
+import { countTypes, typeColors, type TypeFilter, selfGraded } from '../services/questionTypes'
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
@@ -27,7 +29,7 @@ function Photo({ blob }: { blob: Blob }) {
 
 function Editor({ q, update, sync }: { q: Draft; update: (next: Draft) => void; sync: () => number }) {
   const [synced, setSynced] = useState<number>()
-  const [answer, setAnswer] = useState(q.answer.join(q.type === 'short' ? '\n' : '、'))
+  const [answer, setAnswer] = useState(q.answer.join(selfGraded(q.type) ? '\n' : '、'))
   const [tags, setTags] = useState(q.tags.join('、'))
   const patch = (change: Partial<Draft>) => {
     if (change.options) setSynced(undefined)
@@ -37,8 +39,8 @@ function Editor({ q, update, sync }: { q: Draft; update: (next: Draft) => void; 
     }))
   }
   function changeType(type: Draft['type']) {
-    const options = type === 'judge' ? judgeOptions() : q.options
-    const detach = type === 'judge' || type === 'short'
+    const options = type === 'judge' ? judgeOptions() : selfGraded(type) ? [] : q.options
+    const detach = type === 'judge' || selfGraded(type)
     patch({ type, options, answer: normalizeAnswers(type, answer),
       ...(detach && { groupId: undefined, groupLabel: undefined }) })
   }
@@ -56,7 +58,7 @@ function Editor({ q, update, sync }: { q: Draft; update: (next: Draft) => void; 
         </select>
       </label>
       <label>题干<textarea aria-label="题干" rows={4} value={q.stem} onChange={e => patch({ stem: e.target.value })}/></label>
-      {q.type !== 'short' && <div className="grid min-w-0 gap-2">
+      {!selfGraded(q.type) && <div className="grid min-w-0 gap-2">
         <span className="text-sm font-medium">选项</span>
         {q.options.map((o, i) => <div className="flex min-w-0 items-center gap-2" key={i}>
           <input className="w-14 shrink-0 text-center" aria-label={'选项编号 ' + (i + 1)} value={o.key}
@@ -78,8 +80,8 @@ function Editor({ q, update, sync }: { q: Draft; update: (next: Draft) => void; 
           </span>}
         </div>}
       </div>}
-      <label>答案<textarea aria-label="答案" rows={q.type === 'short' ? 3 : 1} value={answer}
-        placeholder={q.type === 'short' ? '输入参考答案' : '如 A 或 A、C'} onChange={e => {
+      <label>答案<textarea aria-label="答案" rows={selfGraded(q.type) ? 3 : 1} value={answer}
+        placeholder={q.type === 'fill' ? '每空一行，按顺序填写' : selfGraded(q.type) ? '输入参考答案' : '如 A 或 A、C'} onChange={e => {
           setAnswer(e.target.value)
           patch({ answer: normalizeAnswers(q.type, e.target.value) })
         }}/></label>
@@ -93,7 +95,7 @@ function Editor({ q, update, sync }: { q: Draft; update: (next: Draft) => void; 
       <h3 className="mb-3 text-base text-brand">实时预览</h3>
       <MathMarkdown content={q.stem || '尚未填写题干'}/>
       {q.imageBlobs?.map((blob, i) => <Photo key={i} blob={blob}/>)}
-      {q.type !== 'short' && q.options.map((o, i) => <div key={i} className="mt-2 flex gap-2 rounded-lg bg-white p-3">
+      {!selfGraded(q.type) && q.options.map((o, i) => <div key={i} className="mt-2 flex gap-2 rounded-lg bg-white p-3">
         <b className="text-brand">{o.key}</b><MathMarkdown content={o.text}/>
       </div>)}
       <p className="mt-4 mb-1 font-semibold text-brand">答案</p>
@@ -115,6 +117,7 @@ export function ImportReview({ review, suggestedName, pdf, back, fill, fillNotic
   const [scope, setScope] = useState(-1)
   const [audit, setAudit] = useState<{ index: number; id?: string }>()
   const [notice, setNotice] = useState('')
+  const [type, setType] = useState<TypeFilter>('all')
   const [onlyIssues, setOnlyIssues] = useState(false)
   const [onlyAi, setOnlyAi] = useState(false)
   const [page, setPage] = useState(0)
@@ -132,8 +135,9 @@ export function ImportReview({ review, suggestedName, pdf, back, fill, fillNotic
   const inScope = (q: Draft) => scope < 0 || q.paperIndex === scope
   const inferred = drafts.filter(q => q.answerSource === 'ai_inferred').length
   const pending = drafts.filter(q => inScope(q) && needsAnswer(q))
+  const counts = countTypes(drafts.filter(inScope).map(q => q.type))
   const visible = drafts.map((q, i) => ({ q, i })).filter(({ q }) => inScope(q) &&
-    (q.tempId === open || ((!onlyIssues || q.warnings.length) && (!onlyAi || q.answerSource === 'ai_inferred'))))
+    (q.tempId === open || ((type === 'all' || q.type === type) && (!onlyIssues || q.warnings.length) && (!onlyAi || q.answerSource === 'ai_inferred'))))
   const pages = Math.max(1, Math.ceil(visible.length / size))
   const current = Math.min(page, pages - 1)
   const dest = append ? banks?.find(b => b.id === Number(bank))?.name : name.trim()
@@ -142,6 +146,7 @@ export function ImportReview({ review, suggestedName, pdf, back, fill, fillNotic
     setAudit(undefined)
     setDrafts(next)
     const index = next.findIndex(q => q.tempId === id)
+    setType('all')
     setOnlyIssues(false)
     setOnlyAi(false)
     setScope(-1)
@@ -234,6 +239,8 @@ export function ImportReview({ review, suggestedName, pdf, back, fill, fillNotic
         <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={onlyIssues}
           onChange={e => { setOnlyIssues(e.target.checked); turn(0) }}/>仅看异常题</label>
       </div>
+      <div className="mt-4"><TypeFilterBar counts={counts} value={type}
+        onChange={next => { setType(next); turn(0) }}/></div>
       {review.duplicates > 0 && <p className="mt-3 text-sm text-muted">已合并 {review.duplicates} 条相邻分片的重复或互补题目。</p>}
       {notice && <p role="status" className="mt-3 text-sm text-brand">{notice}</p>}
       <div className="mt-4 divide-y divide-line">
@@ -248,7 +255,7 @@ export function ImportReview({ review, suggestedName, pdf, back, fill, fillNotic
                   <span className="text-sm text-muted">第 {i + 1} 题</span>
                   {review.papers.length > 1 && <span className="badge bg-slate-100 text-slate-600">试卷 {(q.paperIndex ?? 0) + 1}</span>}
                   {q.sourceNumber && <span className="text-sm text-brand">原题号 {q.sourceNumber}</span>}
-                  <span className="badge">{questionTypes[q.type]}</span>
+                  <span className={'badge ' + typeColors[q.type]}>{questionTypes[q.type]}</span>
                   {q.groupLabel && <span className="badge max-w-full break-words bg-cyan-50 text-cyan-800">{q.groupLabel}</span>}
                   {q.autoMatchedAnswer && <span className="badge items-center gap-1 bg-emerald-50 text-emerald-700"><Check size={13}/>已自动匹配答案</span>}
                   {q.answerSource === 'ai_inferred' && <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900"><Sparkles size={13}/>AI 补全答案</span>}

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, BookX, CircleMinus, Star } from 'lucide-react'
-import { db } from '../db/database'
+import { TypeFilterBar } from '../components/TypeFilterBar'
+import { countTypes, readType, typeColors, type TypeFilter } from '../services/questionTypes'
+import { db, questionTypeIndex } from '../db/database'
 import { MathMarkdown } from '../components/MathMarkdown'
 import { loadQuestionIds, questionTypes, removeFromList, type Source } from '../services/practice'
 
@@ -12,20 +14,24 @@ export default function WrongBook() {
   const [params, setParams] = useSearchParams()
   const source: Source = params.get('source') === 'favorite' ? 'favorite' : 'wrong'
   const favorite = source === 'favorite'
+  const type = readType(params.get('type'))
   const filter = params.get('bankId') || ''
   const [page, setPage] = useState(0)
   const [error, setError] = useState('')
   const banks = useLiveQuery(() => db.banks.toArray())
   const names = new Map(banks?.map(b => [b.id, b.name]))
   const data = useLiveQuery(async () => {
-    const ids = await loadQuestionIds(source, filter ? Number(filter) : undefined)
+    const types = await questionTypeIndex()
+    const pool = await loadQuestionIds(source, filter ? Number(filter) : undefined)
+    const counts = countTypes(pool.map(id => types.get(id)!))
+    const ids = pool.filter(id => type === 'all' || types.get(id) === type)
     const index = Math.min(page, Math.max(0, Math.ceil(ids.length / pageSize) - 1))
     const items = await db.questions.bulkGet(ids.slice(index * pageSize, (index + 1) * pageSize))
-    return { items, count: ids.length, index }
-  }, [source, filter, page])
+    return { counts, items, count: ids.length, index }
+  }, [source, filter, page, type])
 
-  function change(tab: Source, bankId: string) {
-    setParams({ ...(tab === 'favorite' && { source: tab }), ...(bankId && { bankId }) }, { replace: true })
+  function change(tab: Source, bankId: string, kind: TypeFilter = 'all') {
+    setParams({ ...(tab === 'favorite' && { source: tab }), ...(bankId && { bankId }), ...(kind !== 'all' && { type: kind }) }, { replace: true })
     setPage(0)
     setError('')
   }
@@ -48,6 +54,8 @@ export default function WrongBook() {
           {banks?.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
       </div>
+      {data && <div className="mt-4"><TypeFilterBar counts={data.counts} value={type}
+        onChange={kind => change(source, filter, kind)}/></div>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
         <h2 className="text-base font-medium">{data ? <>当前共有 <b className="text-xl font-bold text-brand">{data.count}</b> 道{label}</> : '正在统计…'}</h2>
         {data?.count ? <Link className="btn primary w-full sm:w-auto" to={'/practice/wrong?' + params}>
@@ -64,7 +72,7 @@ export default function WrongBook() {
     </div>}
     {data?.items.map(q => q && <article className="panel min-w-0" key={q.id}>
       <div className="mb-4 flex flex-wrap items-center gap-3 text-[13px] text-muted">
-        <span className="badge">{questionTypes[q.type]}</span>
+        <span className={'badge ' + typeColors[q.type]}>{questionTypes[q.type]}</span>
         {q.sourceNumber && <span>原题号 {q.sourceNumber}</span>}
         <span className="min-w-0 flex-1 truncate">{names.get(q.bankId)}</span>
         <span className={q.wrongCount ? 'text-rose-600' : ''}>答错 {q.wrongCount} 次</span>

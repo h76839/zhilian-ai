@@ -6,7 +6,7 @@ export interface Bank {
   updatedAt: number
 }
 
-export type QuestionType = 'single' | 'multiple' | 'judge' | 'short'
+export type QuestionType = 'single' | 'multiple' | 'judge' | 'fill' | 'short'
 export type AnswerSource = 'original' | 'auto_matched' | 'ai_inferred'
 
 export interface Question {

@@ -253,7 +253,7 @@ export default function ImportPage() {
           <button className="btn secondary compact" onClick={copy}><Copy size={15}/>{copied ? '已复制标准拆题 Prompt' : '一键复制标准拆题 Prompt'}</button>
         </div>
         <textarea aria-label="题目 JSON" className="font-mono" rows={10} spellCheck={false} value={json} onChange={e => setJson(e.target.value)}
-          placeholder={'{"questions":[{"sourceNumber":"1","type":"short","stem":"题干","answer":[]}],"answerBlocks":[{"targetType":"short","items":[{"sourceNumber":"1","answer":["参考答案"]}]}]}'}/>
+          placeholder={'{"questions":[{"sourceNumber":"1","type":"fill","stem":"一加一是____。","answer":[]}],"answerBlocks":[{"targetType":"fill","items":[{"sourceNumber":"1","answer":["2"]}]}]}'}/>
         <p className="mt-2 text-xs text-muted">支持旧版题目数组和 B1 共用选项 sharedOptionGroups。多套卷混排时，请用 afterQuestion 标明每个答案区前有几道题。</p>
         <details className="mt-3 text-sm text-muted"><summary className="cursor-pointer">查看标准拆题 Prompt</summary>
           <p className="mt-3 break-words whitespace-pre-wrap">{importPrompt}</p>

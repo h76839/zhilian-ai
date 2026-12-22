@@ -2,7 +2,7 @@ import { db, wrongQuestions } from '../db/database'
 import type { Question } from '../types/quiz'
 import { loadSettings } from './settings'
 
-export const questionTypes = { single: '单选题', multiple: '多选题', judge: '判断题', short: '简答题' }
+export { questionTypes } from './questionTypes'
 export const modes = {
   sequential: '顺序练习', random: '随机刷题', recite: '背题模式', wrong: '错题重做', favorite: '收藏专练',
 }

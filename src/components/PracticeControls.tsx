@@ -1,12 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Keyboard } from 'lucide-react'
 import { Modal } from './Modal'
-
-export interface Attempt {
-  answer: string[]
-  revealed?: boolean
-  correct?: boolean
-}
+import type { Attempt } from '../services/practiceProgress'
 
 export function usePracticeControls(actions: {
   choose: (index: number) => void
@@ -21,6 +16,7 @@ export function usePracticeControls(actions: {
         document.querySelector('dialog[open]') ||
         (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable]'))) return
       const key = e.key.toLowerCase()
+      if (key === 'enter' && e.target instanceof Element && e.target.closest('.type-filters')) return
       if (/^[1-6a-f]$/.test(key)) actions.choose('123456abcdef'.indexOf(key) % 6)
       else if (key === 's') actions.star()
       else if (key === 'arrowleft') actions.move(-1)
@@ -88,7 +84,8 @@ export function ShortcutBar({ optionCount }: { optionCount: number }) {
   </div>
 }
 
-export function AnswerCard({ ids, attempts, current, jump, close, recite }: {
+export function AnswerCard({ ids, attempts, current, jump, close, recite, wrong, reset }: {
+  wrong: Set<number>; reset: () => void
   ids: number[]; attempts: Record<number, Attempt>; current: number
   jump: (index: number) => void; close: () => void; recite: boolean
 }) {
@@ -97,14 +94,17 @@ export function AnswerCard({ ids, attempts, current, jump, close, recite }: {
       {!recite && <><span>○ 未答</span><span className="text-brand">● 答对</span>
         <span className="text-rose-600">● 答错</span></>}
       <span className="font-semibold text-brand">▣ 当前题</span>
+      <span className="text-rose-600">● 历史错题</span>
     </div>
     <div className="grid max-h-[60dvh] grid-cols-5 gap-2 overflow-auto p-1 sm:grid-cols-8">
       {ids.map((id, i) => {
         const correct = attempts[id]?.correct
         const state = correct === undefined ? '' : correct ? 'success' : 'failure'
         return <button key={id} aria-current={i === current ? 'step' : undefined}
-          className={'number-cell ' + state} onClick={() => jump(i)}>{i + 1}</button>
+          title={wrong.has(id) ? '历史错题' : undefined}
+          className={'number-cell ' + state + (wrong.has(id) ? ' past-wrong' : '')} onClick={() => jump(i)}>{i + 1}</button>
       })}
     </div>
+    <button className="btn secondary compact mt-5 w-full" onClick={reset}>重置进度</button>
   </Modal>
 }
