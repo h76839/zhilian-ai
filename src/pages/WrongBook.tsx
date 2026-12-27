@@ -48,7 +48,7 @@ export default function WrongBook() {
             {tab === 'wrong' ? '错题本' : '我的收藏'}
           </button>)}
         </div>
-        <select className="h-11 w-full min-w-0 rounded-xl border border-line bg-white px-3 text-sm sm:w-64"
+        <select className="h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-sm sm:w-64"
           aria-label="按题库筛选" value={filter} onChange={e => change(source, e.target.value)}>
           <option value="">全部题库</option>
           {banks?.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}

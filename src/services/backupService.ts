@@ -19,6 +19,13 @@ const settingsSchema = z.object({
   visionBaseUrl: text.optional(), visionApiKey: text.optional(),
   aiExplainTrigger: z.enum(['manual','on_wrong','always']), removeWrongAfterCorrect: id,
 })
+const unit = z.number().min(0).max(1)
+const strokes = z.array(z.object({
+  id: text.min(1), tool: z.enum(['pen', 'highlighter']),
+  color: text.regex(/^#[0-9a-f]{6}$/i), size: z.number().positive().max(100),
+  points: z.array(z.tuple([unit, unit, unit])).min(1),
+  anchor: z.object({ key: text, x: unit, y: unit, width: unit.positive(), height: unit.positive() }).optional(),
+}))
 const schema = z.object({
   format: z.literal('AIQuizDB'), version: z.literal(1), kind: z.enum(['full','bank']), exportedAt: time,
   settings: settingsSchema.optional(),
@@ -36,6 +43,9 @@ const schema = z.object({
   answerRecords: z.array(z.object({
     id, bankId: id, questionId: id, userAnswer: strings, isCorrect: z.boolean(), answeredAt: time,
   })),
+  annotations: z.array(z.object({
+    id, questionId: id, updatedAt: time, overlayStrokes: strokes, scratchpadStrokes: strokes,
+  })).default([]),
   aiChats: z.array(z.object({
     id, questionId: id, updatedAt: time,
     messages: z.array(z.object({ role: z.enum(['user','assistant']), content: text, createdAt: time })),
@@ -44,7 +54,7 @@ const schema = z.object({
 type Backup = z.infer<typeof schema>
 export type RestoreMode = 'merge' | 'overwrite'
 export type PreparedBackup = Omit<Backup, 'images'> & { images: (QuizImage & { id: number })[] }
-export type ExportOptions = { bankId?: number; keepProgress?: boolean; includeSettings?: boolean }
+export type ExportOptions = { bankId?: number; keepProgress?: boolean; includeAnnotations?: boolean; includeSettings?: boolean }
 
 function blobData(blob: Blob) {
   return new Promise<string>((resolve,reject) => {
@@ -72,7 +82,10 @@ export async function exportBackupJson(options: ExportOptions = {}) {
     const answerRecords = full ? await db.answerRecords.toArray()
       : keepProgress ? await db.answerRecords.where('bankId').equals(bankId).toArray() : []
     const aiChats = full ? await db.aiChats.toArray() : []
-    return { banks, questions: full || keepProgress ? questions : questions.map(resetProgress), images, answerRecords, aiChats }
+    const annotations = full ? await db.annotations.toArray()
+      : (options.includeAnnotations ?? keepProgress)
+        ? await db.annotations.where('questionId').anyOf(questions.map(q => q.id!)).toArray() : []
+    return { banks, annotations, questions: full || keepProgress ? questions : questions.map(resetProgress), images, answerRecords, aiChats }
   })
   const images = []
   for (const { blob, ...rest } of snapshot.images) images.push({ ...rest, base64: await blobData(blob) })
@@ -88,7 +101,7 @@ function validateRelations(data: Backup) {
   if (data.kind === 'bank' && (data.banks.length !== 1 || data.settings || data.aiChats.length)) {
     throw new Error('单题库文件应只包含一套题库，不能携带配置或私人追问。')
   }
-  for (const rows of [data.banks, data.questions, data.images, data.answerRecords, data.aiChats]) {
+  for (const rows of [data.banks, data.questions, data.images, data.answerRecords, data.aiChats, data.annotations]) {
     if (new Set(rows.map(r => r.id)).size !== rows.length) throw new Error('备份中有重复的记录 ID。')
   }
   const banks = new Set(data.banks.map(b => b.id))
@@ -103,6 +116,8 @@ function validateRelations(data: Backup) {
   if (data.answerRecords.some(r => questionBanks.get(r.questionId) !== r.bankId)) {
     throw new Error('答题记录与题库或题目不匹配。')
   }
+  if (new Set(data.annotations.map(a => a.questionId)).size !== data.annotations.length ||
+      data.annotations.some(a => !questionBanks.has(a.questionId))) throw new Error('手写记录重复或缺少对应题目。')
   if (new Set(data.aiChats.map(c => c.questionId)).size !== data.aiChats.length ||
       data.aiChats.some(c => !questionBanks.has(c.questionId))) throw new Error('追问记录重复或缺少对应题目。')
   if (data.settings) {
@@ -149,7 +164,7 @@ function withoutId<T extends { id: number }>({ id: _id, ...value }: T) {
 
 export async function restoreBackup(data: PreparedBackup, mode: RestoreMode, restoreSettings = false) {
   if (mode !== 'merge' && mode !== 'overwrite') throw new Error('未知的导入方式。')
-  const { banks, questions, images, answerRecords, aiChats } = data
+  const { banks, questions, images, answerRecords, aiChats, annotations } = data
   await db.transaction('rw', db.tables, async () => {
     if (mode === 'overwrite') {
       // 清空与全部写入位于同一事务，任何失败均回滚到恢复前的状态。
@@ -159,6 +174,7 @@ export async function restoreBackup(data: PreparedBackup, mode: RestoreMode, res
       await db.questions.bulkAdd(questions)
       await db.answerRecords.bulkAdd(answerRecords)
       await db.aiChats.bulkAdd(aiChats)
+      await db.annotations.bulkAdd(annotations)
       return
     }
     const names = new Set((await db.banks.toArray()).map(b => b.name))
@@ -173,6 +189,7 @@ export async function restoreBackup(data: PreparedBackup, mode: RestoreMode, res
     })), { allKeys: true })
     const questionMap = new Map(questions.map((q,i) => [q.id,questionIds[i]]))
     await db.answerRecords.bulkAdd(answerRecords.map(r => ({...mapBank(r),questionId:questionMap.get(r.questionId)!})))
+    await db.annotations.bulkAdd(annotations.map(a => ({ ...withoutId(a), questionId: questionMap.get(a.questionId)! })))
     await db.aiChats.bulkAdd(aiChats.map(c => ({...withoutId(c),questionId:questionMap.get(c.questionId)!})))
   })
   if (mode === 'overwrite') clearProgress()

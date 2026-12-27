@@ -24,6 +24,7 @@ export function normalizeBaseUrl(input: string) {
 const hints: Record<number, string> = {
   400: '请检查模型名称及接口参数',
   401: '认证失败，请检查 API Key',
+  402: '余额不足，请检查服务平台的 API 余额',
   403: '访问受限，请检查密钥权限',
   404: '未找到接口或模型，请检查 Base URL 及模型名称',
   429: '请求过于频繁或额度不足',
@@ -66,6 +67,9 @@ export async function testApiConnection(settings: AppSettings, signal?: AbortSig
       },
       body: JSON.stringify({
         model, messages: [{ role: 'user', content: 'Reply with OK.' }], max_tokens: 16,
+        // 仅在官方 Flash 连通性测试时关闭思考，避免 16 个 token 用完仍没有正文。
+        ...((base === 'https://api.deepseek.com' || base === 'https://api.deepseek.com/v1') && model === 'deepseek-flash'
+          ? { thinking: { type: 'disabled' } } : {}),
       }),
       redirect: 'error',
       credentials: 'omit',

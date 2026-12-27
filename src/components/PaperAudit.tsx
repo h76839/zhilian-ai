@@ -48,7 +48,7 @@ function Original({ sources, initial, focus, pdf }: {
     {text ? <>
       <input className="w-full" aria-label="搜索当前原文" placeholder="搜索当前分片" value={search} onChange={e => setSearch(e.target.value)}/>
       {search && position < 0 && <span className="text-xs text-amber-700">当前分片未找到这段文字</span>}
-      <div className="relative max-h-64 overflow-auto overscroll-contain rounded-xl bg-white p-3 text-sm leading-6 break-all whitespace-pre-wrap" tabIndex={0}>
+      <div className="relative max-h-64 overflow-auto overscroll-contain rounded-xl bg-paper p-3 text-sm leading-6 break-all whitespace-pre-wrap" tabIndex={0}>
         {position < 0 ? text : <>{text.slice(0,position)}<mark className="bg-amber-200" ref={mark}>{needle}</mark>{text.slice(position + needle.length)}</>}
       </div>
     </> : url ? <div className="max-h-80 overflow-auto rounded-xl"><img alt="导入原图" src={url} className="w-full"/></div>
@@ -89,7 +89,7 @@ function Alignment({ rows, row, onApply, close }: {
       <button className="text-brand" onClick={() => setRaw(undefined)}>重置</button>
     </div>
     {plan.error ? <p role="alert" className="text-amber-800">{plan.error}</p> : !!plan.changes.length &&
-      <div className="max-h-44 overflow-auto rounded-xl border border-line bg-white">
+      <div className="max-h-44 overflow-auto rounded-xl border border-line bg-paper">
         {plan.changes.map(q => <div key={q.tempId} className="flex items-center gap-3 border-b border-line px-3 py-2 last:border-0">
           <span className="w-16">第 {q.sourceNumber} 题</span><span className="text-muted">{old.get(q.tempId) || '空'}</span>
           <ArrowRight size={14}/><b className="text-brand">{q.answer.join('、') || '清空'}</b>
@@ -153,16 +153,16 @@ function PaperCheck({ paper, drafts, review, pdf, apply, edit, startId }: {
         </div>
         <div className="my-3 flex flex-wrap gap-1.5">
           {filters.map(({ label, match }) => <button key={label} aria-pressed={(filter || '全部') === label}
-            className="rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium text-muted aria-pressed:bg-brand aria-pressed:text-white"
+            className="rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium text-muted aria-pressed:bg-brand aria-pressed:text-on-action"
             onClick={() => { setFilter(label === '全部' ? '' : label); setQuery(''); clear() }}>
             {label} {typed.filter(match).length}</button>)}
         </div>
-        <div className="grid grid-cols-[3.3rem_minmax(0,1fr)_3.5rem_3.5rem] rounded-t-xl bg-[#f1f6f5] px-3 py-2 text-xs text-muted">
+        <div className="grid grid-cols-[3.3rem_minmax(0,1fr)_3.5rem_3.5rem] rounded-t-xl bg-canvas px-3 py-2 text-xs text-muted">
           <span>原题号</span><span>题干 / 检查结果</span><span className="text-center">原答案</span><span className="text-center">草稿</span>
         </div>
         <div ref={list} className="relative max-h-52 overflow-auto overscroll-contain rounded-b-xl border border-line lg:max-h-[46dvh]">
           {visible.slice(0,shown).map(r => <button key={r.type + '/' + (r.number ?? r.questions[0].tempId)}
-            className="grid w-full grid-cols-[3.3rem_minmax(0,1fr)_3.5rem_3.5rem] items-center border-b border-line px-3 py-2.5 text-left text-sm last:border-b-0 hover:bg-slate-50 aria-pressed:bg-mint aria-pressed:shadow-[inset_3px_0_var(--color-brand)]"
+            className="grid w-full grid-cols-[3.3rem_minmax(0,1fr)_3.5rem_3.5rem] items-center border-b border-line px-3 py-2.5 text-left text-sm last:border-b-0 hover:bg-slate-50 aria-pressed:bg-soft aria-pressed:shadow-[inset_3px_0_var(--action)]"
             aria-pressed={active === r} aria-label={'核对' + questionTypes[r.type] + ' ' + (r.number ?? '未编号')}
             onClick={() => { setSelected(r); setKeyView(!!r.suspect || !r.questions.length); setAlign(false) }}>
             <b className="truncate">{r.number ?? '—'}</b>
@@ -188,7 +188,7 @@ function PaperCheck({ paper, drafts, review, pdf, apply, edit, startId }: {
           }}><Rows3 size={15}/>{align ? '返回原文' : '调整答案'}</button>}
         </div>}
       </section>
-      <section className="min-w-0 rounded-2xl bg-[#f3f8f7] p-3 sm:p-4">
+      <section className="min-w-0 rounded-2xl bg-canvas p-3 sm:p-4">
         {active && <div className="mb-3 grid gap-1.5 text-sm">
           <b className="text-brand">{questionTypes[active.type]} · {active.number ? '原题号 ' + active.number : '缺原题号'}</b>
           {active.issues.length > 0 && <p className="text-amber-800">{active.issues.join(' · ')}</p>}
@@ -200,8 +200,8 @@ function PaperCheck({ paper, drafts, review, pdf, apply, edit, startId }: {
         {align && active ? <Alignment row={active} rows={rows} close={() => setAlign(false)}
           onApply={changes => { apply(changes); setAlign(false) }}/> : <>
           <div className="mb-1 flex flex-wrap gap-2 text-sm">
-            <button className="rounded-lg px-2 py-1 text-muted aria-pressed:bg-white aria-pressed:text-brand" aria-pressed={!showKey} onClick={() => setKeyView(false)}>题目原文</button>
-            {answerChunk !== undefined && <button className="rounded-lg px-2 py-1 text-muted aria-pressed:bg-white aria-pressed:text-brand" aria-pressed={showKey} onClick={() => setKeyView(true)}>答案原文</button>}
+            <button className="rounded-lg px-2 py-1 text-muted aria-pressed:bg-paper aria-pressed:text-brand" aria-pressed={!showKey} onClick={() => setKeyView(false)}>题目原文</button>
+            {answerChunk !== undefined && <button className="rounded-lg px-2 py-1 text-muted aria-pressed:bg-paper aria-pressed:text-brand" aria-pressed={showKey} onClick={() => setKeyView(true)}>答案原文</button>}
           </div>
           <Original key={String(index) + showKey} sources={review.sources} initial={index} focus={focus} pdf={pdf}/>
         </>}

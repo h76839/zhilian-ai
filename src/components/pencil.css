@@ -1,0 +1,177 @@
+.practice {
+  --pen-black: #000;
+  --ink-top: calc(var(--safe-top) + 8px);
+}
+.dark .practice { --pen-black: #f5faf8 }
+.stylus-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.stylus-canvas[data-active=true] {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.stylus-canvas path { pointer-events: none }
+.ink-sticky {
+  position: sticky;
+  z-index: var(--z-tools);
+  top: var(--ink-top);
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+  background: var(--surface-1);
+}
+.pencil-switches, .ink-tools, .ink-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.pencil-switches {
+  padding: 3px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.ink-tools {
+  padding: var(--space-1);
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  font-size: var(--caption);
+  font-weight: 600;
+}
+.ink-tools button, .pencil-switches button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+  min-width: 34px;
+  padding-inline: 6px;
+  border-radius: var(--radius-control);
+  color: var(--secondary);
+  touch-action: manipulation;
+}
+.pencil-switches button { font-size: 13px; padding-inline: 10px; font-weight: 600 }
+.ink-tools button:disabled { opacity: .55 }
+.ink-tools button:enabled:hover, .paper-heading button:hover { background:var(--surface-2) }
+.ink-tools button, .paper-heading button {
+  min-width:var(--hit); min-height:var(--hit);
+  border-radius:var(--radius-control);
+}
+.ink-tools .pen-only { white-space:nowrap }
+.ink-tools .pen-only[aria-pressed=true] { color:var(--text) }
+.ink-tools button[aria-pressed=true], .pencil-switches button[aria-pressed=true], .ink-tools .ink-done {
+  color: var(--action);
+  background: var(--surface-2);
+}
+.ink-tools .ink-done { margin-left: auto; min-width: 46px }
+.ink-color { width: 16px; height: 16px; border-radius: 50% }
+[aria-pressed=true] > .ink-color { outline: 1px solid currentColor; outline-offset: 3px }
+.ink-row { gap:0; flex-wrap:wrap; max-width:100%; justify-content:center }
+.ink-sticky, .scratchpad { container-type:inline-size }
+@container (316px <= width < 620px) {
+  .ink-tools {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(calc(var(--hit) * 3),1fr)) minmax(50px,.5fr);
+    justify-items:center;
+  }
+  .ink-tools .pen-only { grid-area:1/3; gap:0; padding:0 }
+  .ink-tools .ink-done { grid-area:2/3; margin:0 }
+}
+/* A 320px phone has 318px inside the drawer. Seven 44px targets still fit. */
+@container (316px <= width < 330px) {
+  .ink-tools { grid-template-columns:repeat(2,1fr) var(--hit); column-gap:0 }
+  .ink-tools .ink-done { min-width:var(--hit) }
+  .ink-tools .pen-only svg { display:none }
+  .ink-tools .pen-only[aria-pressed=true] { color:var(--on-action); background:var(--action) }
+}
+@container (width < 316px) {
+  .ink-tools { justify-content:center }
+  .ink-tools .ink-done { margin:0 }
+}
+.with-paper { max-width: none }
+.practice-desk {
+  --desk-top:calc(var(--safe-top) + var(--space-3) + var(--hit) + var(--space-4));
+  scroll-margin-top:var(--desk-top);
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.practice-desk > :first-child { min-width:0 }
+.with-paper .type-chip { min-height:var(--hit) }
+@media (48rem <= width < 60rem) {
+  .pencil-switches span { display: none }
+  .practice-toolbar { gap: 8px }
+}
+
+.with-paper .practice-desk {
+  display: grid;
+  grid-template-columns: minmax(0,3fr) minmax(332px,2fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+.scratchpad {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  min-width:0;
+  top: var(--ink-top);
+  height: calc(100dvh - var(--desk-top) - var(--safe-bottom) - var(--space-4));
+  min-height: 300px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+}
+.paper-area {
+  min-height:var(--hit);
+  position: relative;
+  flex: 1;
+  border-block: 1px solid var(--border);
+}
+.paper-area.squared {
+  background-image: linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+  background-size: var(--space-6) var(--space-6);
+}
+@media (width < 60rem), (width < 64rem) and (orientation: portrait), (width < 64rem) and (height < 570px) {
+  .with-paper .practice-desk { display:block; scroll-margin-top:var(--ink-top); padding-bottom:max(50dvh, 288px) }
+  .scratchpad {
+    position: fixed;
+    z-index: var(--z-drawer);
+    inset: auto var(--safe-right) var(--safe-bottom) calc(var(--rail) + var(--safe-left));
+    height: 48dvh;
+    min-height:min(288px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--tab-height)));
+    box-shadow: var(--shadow-float);
+  }
+}
+@media (width < 48rem) {
+  .scratchpad { left: var(--safe-left); bottom: calc(var(--tab-height) + var(--safe-bottom)) }
+}
+@media (width < 36rem) {
+  .practice-toolbar { flex-wrap: wrap }
+  .pencil-switches { order: 1; width: 100% }
+  .pencil-switches button { flex: 1 }
+}
+.pencil-switches button[aria-pressed=true], .ink-tools .ink-done {
+  background:var(--action); color:var(--on-action)
+}
+.ink-tools button[aria-pressed=true] { outline:1px solid var(--border) }
+.ink-tools .ink-done:enabled:hover { background:var(--action-hover) }
+.scratchpad label { min-height:var(--hit) }
+@media (width >= 60rem) and (prefers-reduced-motion:no-preference) {
+  .with-paper .practice-desk { animation:open-desk .18s ease-out }
+  @keyframes open-desk { from { opacity:.7 } }
+}
+@media (width < 80rem), (pointer:coarse) {
+  .pencil-switches button { min-height:var(--hit); min-width:var(--hit) }
+}
+@media (width < 48rem) { .practice { --ink-top:calc(60px + var(--safe-top)) } }

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Trash2, BookOpenCheck, ListOrdered, RotateCcw, Shuffle, BookOpen, CalendarDays, Search, Plus, WandSparkles, X, FolderPlus, ArrowUpRight } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { deleteBank, getBankSummaries, seedSampleBank } from '../db/database'
+import { db, deleteBank, getBankSummaries, seedSampleBank } from '../db/database'
 
 import { questionTypes, typeOrder, typeColors } from '../services/questionTypes'
 import { modes } from '../services/practice'
 import { isSample } from '../db/sample'
+import { studyLandscape } from '../components/StudyLandscape'
 import { StudyCalendar } from '../components/StudyCalendar'
 import { Modal } from '../components/Modal'
 import { BackupImport, BankExport } from '../components/BackupControls'
@@ -22,6 +23,7 @@ export function BankHome() {
     const focusSearch = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
         event.preventDefault()
+        search.current?.focus()
         search.current?.select()
       }
     }
@@ -62,6 +64,20 @@ export function BankHome() {
     catch { return { error: '无法读取本地题库，请检查浏览器是否允许使用 IndexedDB。' } }
   })
   const banks = data?.banks
+  const keyword = query.trim().toLowerCase()
+  // Read question tags only while searching. Reuse this index between keystrokes.
+  const searching = Boolean(keyword)
+  const tagIndex = useLiveQuery(async () => {
+    if (!searching) return null
+    const index = new Map<number, Set<string>>()
+    await db.questions.each(({ bankId, tags }) => {
+      if (!tags?.length) return
+      const values = index.get(bankId) ?? new Set<string>()
+      for (const tag of tags) values.add(tag.toLowerCase())
+      index.set(bankId, values)
+    })
+    return index
+  }, [searching])
   const sample = banks?.find(isSample)
   const empty = banks?.length === 0
 
@@ -94,12 +110,18 @@ export function BankHome() {
     { label: '已刷题目', value: banks.reduce((sum, b) => sum + b.done, 0) },
     { label: '错题总数', value: banks.reduce((sum, b) => sum + b.wrong, 0) },
   ]
-  const keyword = query.trim().toLowerCase()
-  const visible = banks.filter(bank => (bank.name + ' ' + (bank.description ?? '')).toLowerCase().includes(keyword))
+  const visible = banks.filter(bank =>
+    !keyword || (bank.name + ' ' + (bank.description ?? '')).toLowerCase().includes(keyword)
+    || Array.from(tagIndex?.get(bank.id) ?? []).some(tag => tag.includes(keyword)))
   const searchBox = <div className="bank-search">
     <Search size={17}/>
     <input ref={search} placeholder="搜索题库" aria-label="搜索题库" value={query}
-      onKeyDown={e => { if (e.key === 'Escape') setQuery('') }} onChange={e => setQuery(e.target.value)}/>
+      onKeyDown={e => {
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+          setQuery('')
+          e.currentTarget.blur()
+        }
+      }} onChange={e => setQuery(e.target.value)}/>
     {query ? <button aria-label="清空搜索" onClick={() => setQuery('')}><X size={16}/></button> : <kbd>Ctrl K</kbd>}
   </div>
   return <>
@@ -109,6 +131,7 @@ export function BankHome() {
       <Link className="btn primary" to="/import" aria-label="导入新题库"><Plus size={18}/>导入题库</Link>
     </div>
     <section className="overview">
+      {studyLandscape}
       <div className="overview-title">
         <h2>学习概览</h2>
         <span>{today.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}　{today.toLocaleDateString('zh-CN', { weekday: 'long' })}</span>
@@ -139,7 +162,7 @@ export function BankHome() {
         <p className="break-words leading-7 text-muted">将永久删除「{removing.name}」及其全部题目、配图、答题记录和 AI 对话。此操作无法撤销。</p>
         <div className="mt-6 flex justify-end gap-3">
           <button className="btn secondary" onClick={() => setRemoving(undefined)}>取消</button>
-          <button className="btn bg-rose-600 text-white hover:bg-rose-700" onClick={remove}>确认删除</button>
+          <button className="btn bg-rose-600 text-on-action hover:bg-rose-700" onClick={remove}>确认删除</button>
         </div>
       </Modal>}
       {confirmReset && <Modal title="重置示例题库？" onClose={() => setConfirmReset(false)}>
@@ -152,7 +175,8 @@ export function BankHome() {
       {empty && <div className="panel text-center text-muted">
         <BookOpen className="mx-auto mb-3 text-brand" size={32}/> {seeding ? '正在准备示例题库…' : '暂无题库，点击上方按钮生成示例题库。'}
       </div>}
-      {!empty && !visible.length && <div className="panel text-center text-sm text-muted">
+      {!empty && !visible.length && !tagIndex && <p role="status" className="text-sm text-muted">正在检索题目标签…</p>}
+      {!empty && !visible.length && tagIndex && <div className="panel text-center text-sm text-muted">
         没有找到匹配的题库。<button className="ml-2 font-semibold text-brand" onClick={() => setQuery('')}>清空搜索</button>
       </div>}
       <div className="grid gap-4">
@@ -204,7 +228,7 @@ export function BankHome() {
       <footer className="mt-3 flex flex-wrap items-center justify-center gap-x-2 text-xs text-muted md:justify-end">
         <span>作者 <b className="font-medium">h76839</b></span>
         <span aria-hidden="true">·</span>
-        <a className="py-2 hover:text-brand hover:underline" href="mailto:h1919598@163.com">h1919598@163.com</a>
+        <a className="min-w-11 justify-center py-2 hover:text-brand hover:underline" href="https://github.com/h76839/zhilian-ai" target="_blank" rel="noopener noreferrer">GitHub</a>
       </footer>
     </div>
     </div>

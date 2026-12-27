@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Palette } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import guide from '../../docs/deepseek.md?raw'
+import settingsExample from '../../docs/screenshots/deepseek-settings.png'
+import { Modal } from '../components/Modal'
+import { BookOpen, Palette } from 'lucide-react'
 import { ReadingControls } from '../components/ReadingControls'
 import { BackupCard } from '../components/BackupControls'
 import { AlertCircle, Bot, Check, CircleCheck, Eye, EyeOff, Info, LoaderCircle, Plug, Save, SlidersHorizontal } from 'lucide-react'
@@ -15,6 +19,7 @@ const modes = [
 export function Settings() {
   const [values, setValues] = useState(loadSettings)
   const [threshold, setThreshold] = useState(String(values.removeWrongAfterCorrect))
+  const [guideOpen, setGuideOpen] = useState(false)
   const [visible, setVisible] = useState(false)
   const [visionVisible, setVisionVisible] = useState(false)
   const [testing, setTesting] = useState<'chat' | 'vision'>()
@@ -83,7 +88,13 @@ export function Settings() {
   return <>
   <form onSubmit={save} className="settings-form" autoComplete="off">
     <section className="panel">
-      <h2 className="section-heading"><Bot/>AI 接口配置</h2>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="section-heading mb-0"><Bot/>AI 接口配置</h2>
+        <button type="button" className="flex items-center gap-2 rounded-xl bg-ai-bg px-3 py-2 text-sm font-semibold text-ai-text"
+          onClick={() => setGuideOpen(true)}>
+          <BookOpen size={16}/>DeepSeek 新手教程
+        </button>
+      </div>
       <div className="field-grid">
         <label>Base URL
           <input required inputMode="url" spellCheck={false} autoCapitalize="none" value={values.apiBaseUrl}
@@ -109,7 +120,7 @@ export function Settings() {
             placeholder={'留空使用 ' + (getVisionModel(values) || '解析模型')}/>
         </label>
       </div>
-      <details className="mt-5 rounded-xl border border-line bg-[#f6f9f8] p-4">
+      <details className="mt-5 rounded-xl border border-line bg-canvas p-4">
         <summary className="cursor-pointer text-sm font-semibold text-brand">独立视觉接口（可选）</summary>
         <p className="mt-2 text-[13px] leading-6 text-muted">地址、密钥和模型留空时分别复用主接口设置。单独填写视觉地址而留空密钥时，主密钥也会发给视觉服务。</p>
         <div className="field-grid mt-4">
@@ -180,6 +191,16 @@ export function Settings() {
       <button type="submit" className="btn primary w-full md:w-auto min-[1088px]:w-full"><Save size={17}/>保存设置</button>
     </div>
   </form>
+  {guideOpen && <Modal title="DeepSeek 新手教程" onClose={() => setGuideOpen(false)}>
+    <article className="markdown text-sm [&_h2]:mt-6 [&_h2]:text-base [&_h2]:text-brand [&_li]:my-2 [&_code]:select-all [&_code]:font-semibold">
+      <ReactMarkdown components={{
+        h1: () => null,
+        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
+        img: ({ alt }) => <img src={settingsExample} alt={alt} className="rounded-lg"/>,
+      }}>{guide}</ReactMarkdown>
+    </article>
+    <button className="btn primary mt-5 w-full" type="button" onClick={() => setGuideOpen(false)}>返回设置</button>
+  </Modal>}
   <div className="mt-5 grid items-start gap-5 xl:grid-cols-2">
     <section className="panel min-w-0">
       <h2 className="section-heading"><Palette/>外观与阅读</h2>

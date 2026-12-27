@@ -6,7 +6,7 @@
   "engines": { "node": ">=22.13.0" },
   "main": "electron/main.cjs",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -50,6 +50,7 @@
     "lucide-react": "^0.562.0",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
+    "perfect-freehand": "^1.2.3",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-markdown": "^10.1.0",

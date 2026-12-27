@@ -8,7 +8,7 @@ export function TypeFilterBar({ counts, value, onChange, availableOnly, children
   return <div role="group" aria-label="按题型筛选" className="type-filters">
     {(['all', ...typeOrder] as const).map(type => {
       if (availableOnly && type !== 'all' && !counts[type] && type !== value) return null
-      return <button key={type} className={'type-chip ' + (type === 'all' ? 'tone-green' : typeColors[type])}
+      return <button key={type} className={'type-chip ' + (type === 'all' ? 'tone-all' : typeColors[type])}
         disabled={disabled || (!counts[type] && type !== 'all' && value !== type)}
         aria-pressed={value === type} onClick={() => onChange(type)}>
         {type === 'all' ? '全部' : questionTypes[type].slice(0, -1)} ({counts[type]})

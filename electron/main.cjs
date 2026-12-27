@@ -37,7 +37,7 @@ function external(value) {
 function openWindow() {
   const win = new BrowserWindow({
     title: '知练 AI', width: 1280, height: 820, minWidth: 960, minHeight: 640,
-    icon: path.join(root, 'icon-512.png'), backgroundColor: '#f5f8f7', autoHideMenuBar: true,
+    icon: path.join(root, 'icon-512.png'), backgroundColor: '#F7F6F2', autoHideMenuBar: true,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true },
   })
   win.webContents.setWindowOpenHandler(({ url }) => {

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Grid2X2, Layers3, Star, Type, X } from 'lucide-react'
+import { AnnotatedQuestion, AnnotationTools, PencilSwitches, Scratchpad, useBrush } from '../components/Pencil'
+import { useHandwriting } from '../services/useHandwriting'
 import { ReadingControls } from '../components/ReadingControls'
 import { db, questionTypeIndex, wrongQuestions } from '../db/database'
 import { TypeFilterBar } from '../components/TypeFilterBar'
@@ -62,7 +64,7 @@ function GroupStrip({ bankId, groupId, label, ids, index, attempts, jump }: {
           correct ? 'border-emerald-200 text-emerald-700' : 'border-rose-200 text-rose-700'
         return <button key={id} aria-current={position === index ? 'step' : undefined}
           aria-label={'原题号 ' + number + '，' + status}
-          className={'inline-flex min-h-9 min-w-11 items-center justify-center gap-1 rounded-full border bg-white px-2.5 text-[13px] font-semibold tabular-nums transition hover:shadow-sm aria-[current=step]:ring-2 aria-[current=step]:ring-cyan-600 aria-[current=step]:ring-offset-1 ' + color}
+          className={'inline-flex min-h-9 min-w-11 items-center justify-center gap-1 rounded-full border bg-paper px-2.5 text-[13px] font-semibold tabular-nums transition hover:shadow-sm aria-[current=step]:ring-2 aria-[current=step]:ring-cyan-600 aria-[current=step]:ring-offset-1 ' + color}
           onKeyDown={e => { if (e.key === 'Enter') e.stopPropagation() }}
           onClick={() => jump(position)}>
           {number}{correct === undefined ? null : correct ? <Check size={14}/> : <X size={14}/>}
@@ -209,7 +211,15 @@ function Session({ scope, back, restart }: {
     catch { setError('收藏更新失败，请重试。') }
   }
 
+  const desk = useRef<HTMLDivElement>(null)
+  const ink = useHandwriting(id)
+  const brush = useBrush()
+  useEffect(() => {
+    // 展开抽屉或切题时，把题干移到可见区域，避免窄屏只剩标题和筛选栏。
+    if (ink.scratch && q?.id) desk.current?.scrollIntoView({ block: 'start' })
+  }, [ink.scratch, q?.id])
   const surface = usePracticeControls({
+    annotating: ink.overlay,
     choose, star, move: delta => jump(index + delta),
     enter: () => {
       if (recite || attempt.correct !== undefined) next()
@@ -245,7 +255,7 @@ function Session({ scope, back, restart }: {
   const correctCount = graded.filter(a => a.correct).length
   const firstBlank = ids.findIndex(key => attempts[key]?.correct === undefined)
 
-  return <div ref={surface} className="practice">
+  return <div ref={surface} className={'practice' + (ink.scratch ? ' with-paper' : '')}>
     <div className="practice-toolbar mb-5 flex items-center gap-2 sm:gap-4">
       <Link to={back} className="icon-btn" aria-label="返回列表"><ArrowLeft size={20}/></Link>
       <div className="min-w-0 flex-1">
@@ -258,6 +268,7 @@ function Session({ scope, back, restart }: {
           </span>
         </div>
       </div>
+      <PencilSwitches ink={ink}/>
       <button className="icon-btn" aria-label="外观与阅读" title="字号和主题" onClick={() => setModal('reading')}><Type size={19}/></button>
       <button className="icon-btn" aria-label={q.isFavorite ? '取消收藏' : '收藏'}
         aria-pressed={q.isFavorite} onClick={star}>
@@ -269,8 +280,13 @@ function Session({ scope, back, restart }: {
     </div>
     <div className="mb-4">{filters}</div>
     {storageError && <p role="alert" className="feedback failure mb-4">本机存储空间不足或不可用，当前练习进度无法保存。</p>}
+    {ink.error && <p role="alert" className="feedback failure mb-4">{ink.error}
+      {ink.ready && <button className="ml-3 underline" onClick={ink.retry}>重试保存</button>}</p>}
+    <div ref={desk} className="practice-desk">
+    <div className="min-w-0">
+    <AnnotationTools ink={ink} brush={brush}/>
     <article className="panel question-panel">
-      <div className="mb-5 flex flex-wrap items-center gap-2.5">
+      <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-5 sm:gap-2.5">
         <b className="text-lg">第 {index + 1} 题</b>
         <span className={'badge ' + typeColors[q.type]}>{questionTypes[q.type]}</span>
         {q.wrongCount > 0 && <span className="history-badge">
@@ -283,7 +299,8 @@ function Session({ scope, back, restart }: {
       </div>
       {q.groupId && <GroupStrip key={q.groupId} bankId={q.bankId} groupId={q.groupId} label={q.groupLabel}
         ids={ids} index={index} attempts={attempts} jump={jump}/>}
-      <div className="stem text-[17px] font-medium sm:text-lg" key={id}>
+      <AnnotatedQuestion key={id} ink={ink} brush={brush}>
+      <div data-ink-anchor="stem" className="stem text-[17px] font-medium sm:text-lg" key={id}>
         <MathMarkdown content={q.stem} imageIds={q.imageIds}/>
       </div>
       {q.type === 'fill' ? !recite &&
@@ -302,21 +319,22 @@ function Session({ scope, back, restart }: {
         : q.type === 'short' ? !recite &&
         <textarea aria-label="你的答案" placeholder="写下你的答案…" className="mt-5 min-h-36 w-full resize-y rounded-xl border border-line p-4"
           value={attempt.answer[0] ?? ''} readOnly={revealed} onChange={e => update({ answer: [e.target.value] })}/>
-        : <div className="mt-6 grid gap-3">
+        : <div className="mt-4 grid gap-2 sm:mt-6 sm:gap-3">
           {options.map(({ key, text }, i) => {
             const selected = attempt.answer.includes(key)
             const right = revealed && q.answer.includes(key)
             const wrong = revealed && selected && !right
             const state = right ? 'right' : wrong ? 'wrong' : selected ? 'selected' : ''
-            return <button key={key} className={'option ' + state} aria-pressed={selected}
+            return <button key={key} data-ink-anchor={'option-' + key} className={'option ' + state} aria-pressed={selected}
               disabled={revealed || saving} onClick={() => choose(i)}>
-              <span className={'option-key ' + (q.type === 'multiple' ? 'rounded-lg' : 'rounded-full')}>{key}</span>
+              <span data-ink-anchor={'letter-' + key} className={'option-key ' + (q.type === 'multiple' ? 'rounded-lg' : 'rounded-full')}>{key}</span>
               <MathMarkdown content={text}/>
-              {right && <Check size={20} className="ml-auto text-brand"/>}
+              {right && <Check size={20} className="ml-auto text-positive"/>}
               {wrong && <X size={20} className="ml-auto text-rose-600"/>}
             </button>
           })}
         </div>}
+      </AnnotatedQuestion>
       {!revealed && (q.type === 'multiple' || selfGraded(q.type)) &&
         <button className="btn primary mt-5 w-full sm:w-auto" onClick={submit}
           disabled={saving || (q.type === 'multiple' && !attempt.answer.length)}>
@@ -329,7 +347,7 @@ function Session({ scope, back, restart }: {
           correct={attempt.correct} recite={recite} justGraded={justGraded}/>}
       {error && <p role="alert" className="feedback failure mt-4">{error}</p>}
     </article>
-    <div className="mt-5 flex items-center justify-between gap-3">
+    <div className="mt-3 flex items-center justify-between gap-3 sm:mt-5">
       <button className="btn secondary" disabled={!index || saving} onClick={() => jump(index - 1)}>
         <ArrowLeft size={17}/>上一题
       </button>
@@ -338,6 +356,9 @@ function Session({ scope, back, restart }: {
       </button>
     </div>
     <ShortcutBar optionCount={recite ? 0 : options.length}/>
+    </div>
+    <Scratchpad key={id} ink={ink} brush={brush}/>
+    </div>
     {message && <div role="status" className="toast">{message}</div>}
     {modal === 'card' && <AnswerCard ids={ids} current={index} attempts={attempts} recite={recite}
       jump={jump} close={() => setModal(undefined)} wrong={wrong} reset={() => setModal('reset')}/>}
@@ -350,7 +371,7 @@ function Session({ scope, back, restart }: {
     </Modal>}
     {modal === 'reading' && <Modal title="外观与阅读" onClose={() => setModal(undefined)}>
       <ReadingControls/>
-      <div className="reading-example mt-4 rounded-xl bg-mint p-4">预览 · 选择一个正确答案</div>
+      <div className="reading-example mt-4 rounded-xl bg-soft p-4">预览 · 选择一个正确答案</div>
     </Modal>}
     {modal === 'summary' && <Modal title="本轮练习" onClose={() => setModal(undefined)}>
       <p className="mb-6 text-muted">{recite ? `背题模式 · 共 ${ids.length} 道题，不计分` :

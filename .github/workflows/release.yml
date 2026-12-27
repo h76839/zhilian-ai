@@ -129,6 +129,10 @@ jobs:
           if [[ -f "docs/releases/$TAG.md" ]]; then
             echo "path=docs/releases/$TAG.md" >> "$GITHUB_OUTPUT"
           fi
+          log="docs/releases/zhilian-ai-$TAG.txt"
+          if [[ -f "$log" ]]; then
+            echo "log=$log" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v8
         with:
           path: packages
@@ -149,3 +153,4 @@ jobs:
             packages/zhilian-ai-windows-setup-*.exe
             packages/zhilian-ai-windows-portable-*.exe
             packages/zhilian-ai-android.apk
+            ${{ steps.notes.outputs.log }}

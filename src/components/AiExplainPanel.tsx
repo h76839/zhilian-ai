@@ -204,7 +204,7 @@ function QuestionAI({ id, question, userAnswer, correct, recite, justGraded }: P
       <MathMarkdown content={explaining ? draft.text : cache}/>
     </div>}
 
-    {cache && !explaining && <div className="mt-5 border-t border-[#d6ece6] pt-4">
+    {cache && !explaining && <div className="mt-5 border-t border-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-base"><MessageCircle size={17} className="text-brand"/>继续追问 AI</h3>
         {messages.length > 0 && <button className="ai-action hover:text-rose-600" disabled={!!draft}

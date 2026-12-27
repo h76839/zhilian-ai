@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
     manifest: {
       name: '知练 AI', short_name: '知练AI', lang: 'zh-CN',
       description: '在本地管理题库、练习与复习错题',
-      theme_color: '#008968', background_color: '#f5f8f7',
+      theme_color: '#18181B', background_color: '#F7F6F2',
       display: 'standalone', start_url: '/', scope: '/',
       icons: [
         { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -13,12 +13,13 @@ function ExportDialog({ bank, close }: { bank?: Bank; close: () => void }) {
   const [include, setInclude] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [ink, setInk] = useState(false)
   async function save() {
     setBusy(true)
     setError('')
     try {
       const { downloadBackup } = await import('../services/backupService')
-      await downloadBackup(bank?.name ?? '全部数据', bank ? { bankId:bank.id, keepProgress:include } : { includeSettings:include })
+      await downloadBackup(bank?.name ?? '全部数据', bank ? { bankId:bank.id, keepProgress:include, includeAnnotations: ink } : { includeSettings:include })
       close()
     } catch (e) { setError(failure(e)); setBusy(false) }
   }
@@ -26,11 +27,15 @@ function ExportDialog({ bank, close }: { bank?: Bank; close: () => void }) {
     <div className="grid gap-4 text-sm leading-6">
       <div className="backup-summary">
         <b className="mb-1 flex items-center gap-2 text-brand"><FileJson size={18}/>{bank?.name || '全部题库与学习记录'}</b>
-        {bank ? '包含题目、配图、原解析和已缓存的 AI 解析。默认移除个人进度，不包含追问和 API 配置。' :
-          '包含全部题库、配图、解析、错题、收藏、答题记录与私人追问。请妥善保管文件。'}
+        {bank ? '包含题目、配图、原解析和已缓存的 AI 解析。默认移除个人进度和笔迹，不包含追问和 API 配置。' :
+          '包含全部题库、配图、解析、错题、收藏、答题记录、批注、草稿与私人追问。请妥善保管文件。'}
       </div>
       <label className="backup-check"><input type="checkbox" checked={include} disabled={busy} onChange={e => setInclude(e.target.checked)}/>
         {bank ? '保留刷题进度、错题、收藏和答题记录' : '同时导出设置与 API 配置'}</label>
+      {bank && <label className="backup-check">
+        <input type="checkbox" checked={ink} disabled={busy} onChange={e => setInk(e.target.checked)}/>
+        包含手写批注和草稿（分享前请检查个人内容）
+      </label>}
       {include && !bank && <p className="feedback failure">主接口和视觉接口的 API Key 将以明文写入文件，请勿分享。</p>}
       {error && <p className="feedback failure" role="alert">{error}</p>}
       <div className="flex justify-end gap-2">
@@ -112,7 +117,7 @@ export function BackupImport({ compact, onImported, onRestored }: {
               <p className="text-xs text-muted">{data.answerRecords.length} 条答题记录 · {data.aiChats.length} 组追问</p>
             </div>
             {confirm ? <p className="feedback failure"><ShieldAlert size={22} className="mb-1"/>
-              这将删除设备上的全部题库、图片、学习记录和追问，仅保留此文件中的数据。操作无法撤销，请先确认已有备份。</p> : <>
+              这将删除设备上的全部题库、图片、学习记录、笔迹和追问，仅保留此文件中的数据。操作无法撤销，请先确认已有备份。</p> : <>
               <fieldset className="grid gap-2">
                 <legend className="mb-1 font-semibold">导入方式</legend>
                 <label className="mode"><input type="radio" name="restore" checked={mode === 'merge'} onChange={() => setMode('merge')}/>
@@ -130,7 +135,7 @@ export function BackupImport({ compact, onImported, onRestored }: {
         {error && <p role="alert" className="feedback failure">{error}</p>}
         {!status && <div className="flex flex-wrap justify-end gap-2">
           <button className="btn secondary" onClick={close}>{!data ? '关闭窗口' : '取消'}</button>
-          {data && <button className={'btn ' + (confirm ? 'bg-rose-600 text-white hover:bg-rose-700' : 'primary')} onClick={apply}>
+          {data && <button className={'btn ' + (confirm ? 'bg-rose-600 text-on-action hover:bg-rose-700' : 'primary')} onClick={apply}>
             <Check size={16}/>{confirm ? '确认清空并恢复' : mode === 'merge' ? '确认合并导入' : '继续覆盖'}</button>}
         </div>}
       </div>

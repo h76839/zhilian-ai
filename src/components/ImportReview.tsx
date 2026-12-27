@@ -91,11 +91,11 @@ function Editor({ q, update, sync }: { q: Draft; update: (next: Draft) => void; 
         patch({ tags: e.target.value.split(/[,，、;；]/).map(t => t.trim()).filter(Boolean) })
       }}/></label>
     </div>
-    <section className="min-w-0 rounded-xl bg-[#f5faf9] p-4 xl:sticky xl:top-5" aria-label="实时预览">
+    <section className="min-w-0 rounded-xl bg-canvas p-4 xl:sticky xl:top-5" aria-label="实时预览">
       <h3 className="mb-3 text-base text-brand">实时预览</h3>
       <MathMarkdown content={q.stem || '尚未填写题干'}/>
       {q.imageBlobs?.map((blob, i) => <Photo key={i} blob={blob}/>)}
-      {!selfGraded(q.type) && q.options.map((o, i) => <div key={i} className="mt-2 flex gap-2 rounded-lg bg-white p-3">
+      {!selfGraded(q.type) && q.options.map((o, i) => <div key={i} className="mt-2 flex gap-2 rounded-lg bg-paper p-3">
         <b className="text-brand">{o.key}</b><MathMarkdown content={o.text}/>
       </div>)}
       <p className="mt-4 mb-1 font-semibold text-brand">答案</p>
@@ -185,11 +185,11 @@ export function ImportReview({ review, suggestedName, pdf, back, fill, fillNotic
   }
 
   return <div className="grid min-w-0 gap-4">
-    <section className="feedback success flex items-start gap-3" aria-label="自动匹配汇总">
-      <ListChecks size={21} className="mt-0.5"/>
+    <section className="feedback border-line bg-soft flex items-start gap-3" aria-label="自动匹配汇总">
+      <ListChecks size={21} className="mt-0.5 text-ai-text"/>
       <div>
         <strong>已自动识别 {review.blockCount} 个独立答案区，就近回填 {review.matchedCount} 题答案，仍有 {missing} 题未匹配到答案</strong>
-        <p>AI 补全答案 {inferred} 题{inferred > 0 && '，请对照原文复核后入库。'}</p>
+        <p className="text-ai-text">AI 补全答案 {inferred} 题{inferred > 0 && '，请对照原文复核后入库。'}</p>
         {review.stitchedCount > 0 && <p>已将 {review.stitchedCount} 处页首续文接回对应题目或共用选项。</p>}
         {review.boundCount > 0 && <p>已为 {review.boundCount} 道 B1 配伍题绑定共用选项。</p>}
         {review.unmatchedAnswerCount > 0 && <p>另有 {review.unmatchedAnswerCount} 条答案未找到上方同号、题型相符且缺答案的题目。</p>}
@@ -228,9 +228,9 @@ export function ImportReview({ review, suggestedName, pdf, back, fill, fillNotic
         <p className="text-xs leading-5 text-muted">{scope < 0 ? '检查缺题、重号和答案错位，查看原文。' :
           '当前显示本卷 ' + drafts.filter(inScope).length + ' 题，匹配仅限本卷。确认入库会保存全部试卷。'}</p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2>共解析 {drafts.length} 题，<span className={issues ? 'text-amber-700' : 'text-brand'}>其中异常 {issues} 题</span></h2>
-        {pending.length > 0 && <button className="btn secondary compact sm:ml-auto" disabled={busy}
+      <div className="review-actions flex flex-wrap items-center gap-3">
+        <h2 className="mr-auto">共解析 {drafts.length} 题，<span className={issues ? 'text-amber-700' : 'text-brand'}>其中异常 {issues} 题</span></h2>
+        {pending.length > 0 && <button className="btn compact bg-ai-bg text-ai-text" disabled={busy}
           onClick={completeAnswers}><Sparkles size={16}/>AI 补全剩余无答案题</button>}
         <button className="btn primary compact" disabled={busy || !drafts.length}
           onClick={() => setMatching(true)}><ListChecks size={17}/>匹配分离答案</button>

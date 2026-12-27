@@ -3,13 +3,14 @@ import { countTypes, typeOrder, selfGraded } from '../services/questionTypes'
 import type { DraftQuestion } from '../services/importParser'
 import { isSample, sampleDescription, sampleName, sampleQuestions } from './sample'
 import Dexie, { type Table } from 'dexie'
-import type { AIChat, AnswerRecord, Bank, Question, QuizImage } from '../types/quiz'
+import type { AIChat, AnswerRecord, Bank, Question, QuestionAnnotation, QuizImage } from '../types/quiz'
 
 class QuizDatabase extends Dexie {
   banks!: Table<Bank, number>
   questions!: Table<Question, number>
   images!: Table<QuizImage, number>
   answerRecords!: Table<AnswerRecord, number>
+  annotations!: Table<QuestionAnnotation, number>
   aiChats!: Table<AIChat, number>
 
   constructor() {
@@ -24,6 +25,8 @@ class QuizDatabase extends Dexie {
     })
     // 只增加同题库内的分组索引，旧记录没有 groupId 时不会进入该索引。
     this.version(2).stores({ questions: questionIndexes + ', [bankId+groupId]' })
+
+    this.version(3).stores({ annotations: '++id, &questionId, updatedAt' })
 
     // IndexedDB 不接受布尔索引键。仅在持久化时编码，业务层仍使用 boolean。
     this.use({
@@ -107,6 +110,7 @@ export function getBankSummaries() {
 async function clearBankData(bankId: number) {
   Dexie.currentTransaction?.on('complete', () => clearProgress(bankId))
   const ids = await db.questions.where('bankId').equals(bankId).primaryKeys()
+  await db.annotations.where('questionId').anyOf(ids).delete()
   await db.aiChats.where('questionId').anyOf(ids).delete()
   await db.answerRecords.where('bankId').equals(bankId).delete()
   await db.questions.bulkDelete(ids)

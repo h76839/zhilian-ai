@@ -23,7 +23,7 @@ export function AppLayout() {
   }, [pathname, title])
 
   return <>
-    <aside className="sidebar">
+    <aside className={practicing ? 'sidebar is-practicing' : 'sidebar'}>
       <Link to="/" className="brand" aria-label="知练 AI">
         <img src={import.meta.env.BASE_URL + 'logo.svg'} alt="" width="39" height="39"/>
         <span>知练 <b>AI</b></span>
@@ -37,7 +37,8 @@ export function AppLayout() {
             <Link to={to} aria-label={title} aria-current={selected ? 'page' : undefined}
               className={'nav-link' + (selected ? ' current' : '') + (favorite && to === '/wrong' ? ' mobile-current' : '')}>
               <Icon size={20} strokeWidth={selected ? 2.3 : 1.85}/>
-              <span className="hidden md:inline">{title}</span>
+              <span className="hidden xl:inline">{title}</span>
+              <span className="hidden md:inline xl:hidden">{to === '/settings' ? tab : title}</span>
               <span className="md:hidden">{tab}</span>
             </Link>
           </div>

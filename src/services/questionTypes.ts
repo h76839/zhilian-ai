@@ -5,7 +5,7 @@ export const questionTypes: Record<QuestionType, string> = {
   single: '单选题', multiple: '多选题', judge: '判断题', fill: '填空题', short: '简答题',
 }
 export const typeColors: Record<QuestionType, string> = {
-  single: 'tone-green', multiple: 'tone-blue', judge: 'tone-gold', fill: 'tone-cyan', short: 'tone-purple',
+  single: 'tone-single', multiple: 'tone-multiple', judge: 'tone-judge', fill: 'tone-fill', short: 'tone-short',
 }
 export type TypeFilter = QuestionType | 'all'
 export type TypeCounts = Record<TypeFilter, number>

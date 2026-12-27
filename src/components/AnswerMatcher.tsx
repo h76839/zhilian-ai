@@ -65,7 +65,7 @@ export function AnswerMatcher({ drafts, pdf, onClose, onApply }: {
   }
   return <Modal title="匹配分离答案" onClose={onClose} wide>
     <div className="grid min-w-0 gap-3 text-sm sm:gap-4">
-      {pdf && <div className="flex flex-wrap items-end gap-2 rounded-xl bg-[#f5faf9] p-3">
+      {pdf && <div className="flex flex-wrap items-end gap-2 rounded-xl bg-canvas p-3">
         <label className="min-w-32 flex-1">答案页码范围（共 {pdf.total} 页）
           <input aria-label="答案页码范围" className="mt-1 w-full" value={range} placeholder="例如 50-57"
             disabled={!!busy} onChange={e => setRange(e.target.value)}/>
@@ -100,7 +100,7 @@ export function AnswerMatcher({ drafts, pdf, onClose, onApply }: {
         {text.trim() && !result.parsed && !busy && <p className="text-amber-700">未识别到有效答案，请检查题号、分隔符或切换提取方式。</p>}
         {!!result.changes.length && <div className="max-h-56 overflow-auto">
           <table className="w-full table-fixed text-left text-xs leading-5">
-            <thead className="sticky top-0 bg-[#f5faf9]"><tr>
+            <thead className="sticky top-0 bg-canvas"><tr>
               <th className="w-1/5 p-1">原题号</th><th className="w-1/5">原答案</th><th className="w-1/5">回填</th><th>新解析与提醒</th>
             </tr></thead>
             <tbody>{result.changes.slice(0, limit).map(({ before, after }) => <tr key={before.tempId} className="break-words border-b border-line align-top">

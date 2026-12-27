@@ -4,19 +4,20 @@ import { Modal } from './Modal'
 import type { Attempt } from '../services/practiceProgress'
 
 export function usePracticeControls(actions: {
+  annotating: boolean
   choose: (index: number) => void
   enter: () => void
   star: () => void
   move: (direction: number) => void
 }) {
-  const touch = useRef<{ x: number; y: number } | null>(null)
+  const touch = useRef<{ x: number; y: number; pencilButton: HTMLButtonElement | null } | null>(null)
   useLayoutEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing ||
         document.querySelector('dialog[open]') ||
         (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable]'))) return
       const key = e.key.toLowerCase()
-      if (key === 'enter' && e.target instanceof Element && e.target.closest('.type-filters')) return
+      if (key === 'enter' && e.target instanceof Element && e.target.closest('.type-filters,[data-pencil]')) return
       if (/^[1-6a-f]$/.test(key)) actions.choose('123456abcdef'.indexOf(key) % 6)
       else if (key === 's') actions.star()
       else if (key === 'arrowleft') actions.move(-1)
@@ -39,9 +40,11 @@ export function usePracticeControls(actions: {
       touch.current = null
       if (e.touches.length !== 1 || !(e.target instanceof Element) ||
         e.target.closest('dialog,textarea,input,pre,table')) return
+      const pencilButton = e.target.closest<HTMLButtonElement>('[data-pencil] button')
+      if (!pencilButton && (actions.annotating || e.target.closest('[data-pencil]'))) return
       const formula = e.target.closest('.katex-display')
       if (formula && formula.scrollWidth > formula.clientWidth) return
-      touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      touch.current = { pencilButton, x: e.touches[0].clientX, y: e.touches[0].clientY }
     }
     function cancelTouch() { touch.current = null }
     function endTouch(e: TouchEvent) {
@@ -50,6 +53,16 @@ export function usePracticeControls(actions: {
       if (!start || e.touches.length || !e.changedTouches.length || document.querySelector('dialog[open]')) return
       const dx = e.changedTouches[0].clientX - start.x
       const dy = e.changedTouches[0].clientY - start.y
+      // 连续书写之后 Chrome 可能不再合成下一次工具短按的 click。
+      // 仅接管可取消的工具短按，不把工具栏内的滑动交给翻页逻辑。
+      if (start.pencilButton) {
+        if (e.cancelable && !start.pencilButton.disabled && Math.hypot(dx,dy) < 10) {
+          e.preventDefault()
+          start.pencilButton.click()
+        }
+        return
+      }
+      if (actions.annotating) return
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
         swipeAt.current = performance.now()
         actions.move(dx < 0 ? 1 : -1)
@@ -91,7 +104,7 @@ export function AnswerCard({ ids, attempts, current, jump, close, recite, wrong,
 }) {
   return <Modal title="答题卡" onClose={close}>
     <div className="mb-5 flex flex-wrap gap-4 text-xs text-muted">
-      {!recite && <><span>○ 未答</span><span className="text-brand">● 答对</span>
+      {!recite && <><span>○ 未答</span><span className="text-positive">● 答对</span>
         <span className="text-rose-600">● 答错</span></>}
       <span className="font-semibold text-brand">▣ 当前题</span>
       <span className="text-rose-600">● 历史错题</span>

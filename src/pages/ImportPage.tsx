@@ -229,7 +229,7 @@ export default function ImportPage() {
 
   const filling = progress && <div aria-live="polite" className="grid min-w-0 gap-3">
     <p className="font-semibold">正在用 AI 补全无答案题参考答案（已完成 {progress.completed} / {progress.total} 题）</p>
-    <progress className="h-2 w-full rounded-full accent-brand" max={progress.total} value={progress.completed}/>
+    <progress className="h-2 w-full rounded-full accent-ai" max={progress.total} value={progress.completed}/>
     <p className="text-sm text-muted">已补全 {progress.filledCount} 题 · 失败 {progress.failedCount} 题。中止会保留已补全的答案。</p>
     <button className="btn secondary justify-self-end text-rose-600" onClick={() => active.current?.abort()}>中止补全</button>
   </div>
@@ -262,7 +262,7 @@ export default function ImportPage() {
         <SourcePicker select={select} sheet={sheet} change={setSheet} empty={!files.length} images={images}/>
         {files.length > 0 && <div className="mt-4 max-h-52 overflow-auto rounded-xl border border-line">
           {files.map((file, i) => <div key={i} className="flex items-center gap-3 border-b border-line px-3 py-1 text-sm last:border-0">
-            {loading ? <LoaderCircle className="animate-spin text-brand" size={18}/> : <FileText size={18} className="text-brand"/>}
+            {loading ? <LoaderCircle className="animate-spin text-ai" size={18}/> : <FileText size={18} className="text-brand"/>}
             <span className="min-w-0 flex-1 truncate">{i + 1}. {file.name}</span>
             <span className="text-xs text-muted">{Math.ceil(file.size / 1024)} KB</span>
             <button aria-label={'移除文件 ' + (i + 1)} className="p-3 text-muted hover:text-rose-600"
@@ -321,7 +321,7 @@ export default function ImportPage() {
         {groupCount > 0 && <span>识别到 {groupCount} 组 B1 共用选项</span>}
         <span className="font-semibold text-brand">已成功解析 {count} 题</span>
       </div>
-      <progress className="mt-3 h-2 w-full overflow-hidden rounded-full accent-brand" max={jobs.length || 1}
+      <progress className="mt-3 h-2 w-full overflow-hidden rounded-full accent-ai" max={jobs.length || 1}
         value={jobs.length ? completed : undefined}/>
       {!busy && !count && (blockCount > 0 || fragmentCount > 0 || groupCount > 0) && <p className="feedback mt-4">未检测到完整题目，请在导入范围内同时包含题目页。</p>}
       {failures.length > 0 && <div className="feedback failure mt-5">

@@ -1,0 +1,139 @@
+/* All application surfaces and semantic pairs live here. */
+:root {
+  color-scheme: light;
+  --surface-0: #F7F6F2;
+  --surface-1: #FFFFFF;
+  --surface-2: #F0EEE6;
+  --border: #E6E4DD;
+  --text: #18181B;
+  --secondary: #57534E;
+  --hint: #8C877E;
+  --action: #18181B;
+  --action-hover: #27272A;
+  --on-action: #FAF9F5;
+  --ai: #C96442;
+  --ai-bg: #FBF1ED;
+  --ai-text: #994429;
+  --success: #1E7A56;
+  --success-bg: #EDF7F2;
+  --danger: #C23B3B;
+  --danger-bg: #FDF1F1;
+  --warning: #B4690E;
+  --warning-bg: #FEF7EC;
+  --warning-text: #89500C;
+  --info: #2B5B84;
+  --info-bg: #EFF5FA;
+  --scrim: rgb(24 24 27 / 36%);
+  --shadow-card: 0 1px 2px rgb(30 24 16 / 3%);
+  --shadow-float: 0 4px 20px rgb(30 24 16 / 8%);
+  --shadow-dialog: 0 16px 56px rgb(30 24 16 / 16%);
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --radius-badge: 6px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --radius-dialog: 20px;
+  --hit: 44px;
+  --tab-height: 64px;
+  --gutter: var(--space-4);
+  --panel-pad: var(--space-4);
+  --flow-gap: var(--space-4);
+  --rail: 0px;
+  --page-width: 1152px;
+  --calendar-width: 344px;
+  --paper-grid: color-mix(in srgb, var(--secondary) 12%, transparent);
+  --read-width: 720px;
+  --caption: 12px;
+  --label: 14px;
+  --body: 16px;
+  --title: 28px;
+  --section: 20px;
+  --reading: 16px;
+  --stem-size: calc(var(--reading) + 2px);
+  --leading: 1.8;
+  --z-tools: 6;
+  --z-header: 10;
+  --z-drawer: 15;
+  --z-nav: 20;
+  --z-toast: 30;
+}
+:root.dark {
+  color-scheme: dark;
+  --surface-0: #141413;
+  --surface-1: #1F1E1C;
+  --surface-2: #292825;
+  --border: #2E2D2A;
+  --text: #ECEAE4;
+  --secondary: #A8A49B;
+  --hint: #736F66;
+  --action: #F4F3EE;
+  --action-hover: #E5E2DA;
+  --on-action: #141413;
+  --ai: #D97757;
+  --ai-bg: #2D1E19;
+  --ai-text: #E28B6E;
+  --success: #4ADE80;
+  --success-bg: #152920;
+  --danger: #F87171;
+  --danger-bg: #2E1818;
+  --warning: #FBBF24;
+  --warning-text: var(--warning);
+  --warning-bg: #2B2214;
+  --info: #60A5FA;
+  --info-bg: #172230;
+  --scrim: rgb(0 0 0 / 64%);
+  --shadow-card: none;
+  --shadow-float: 0 4px 20px rgb(0 0 0 / 20%);
+  --shadow-dialog: 0 16px 56px rgb(0 0 0 / 36%);
+}
+:root[data-font-size=sm] { --reading: 14px }
+:root[data-font-size=lg] { --reading: 20px }
+@media (width >= 48rem) {
+  :root { --rail: 88px; --gutter: var(--space-6); --panel-pad: var(--space-6); --flow-gap: var(--space-6) }
+}
+@media (width >= 80rem) {
+  :root { --rail: 224px; --gutter: var(--space-10) }
+}
+
+/* Map Tailwind status utilities onto the same theme. */
+@theme inline {
+  --color-amber-50: var(--warning-bg);
+  --color-amber-100: var(--warning-bg);
+  --color-amber-200: var(--warning-bg);
+  --color-amber-400: var(--warning);
+  --color-amber-500: var(--warning);
+  --color-amber-700: var(--warning-text);
+  --color-amber-800: var(--warning-text);
+  --color-amber-900: var(--warning-text);
+  --color-amber-950: var(--warning-text);
+  --color-rose-50: var(--danger-bg);
+  --color-rose-200: var(--danger-bg);
+  --color-rose-300: var(--danger);
+  --color-rose-500: var(--danger);
+  --color-rose-600: var(--danger);
+  --color-rose-700: var(--danger);
+  --color-rose-800: var(--danger);
+  --color-emerald-50: var(--success-bg);
+  --color-emerald-200: var(--success-bg);
+  --color-emerald-700: var(--success);
+  --color-emerald-800: var(--success);
+  --color-cyan-50: var(--info-bg);
+  --color-cyan-100: var(--info-bg);
+  --color-cyan-200: var(--info);
+  --color-cyan-600: var(--info);
+  --color-cyan-800: var(--info);
+  --color-slate-50: var(--surface-0);
+  --color-slate-100: var(--surface-2);
+  --color-slate-600: var(--secondary);
+}

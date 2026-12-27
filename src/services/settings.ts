@@ -63,7 +63,7 @@ function applyAppearance({ theme, fontSize }: Appearance) {
   if (Capacitor.isNativePlatform()) {
     void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
   }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#13241f' : '#008968')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--surface-0').trim())
 }
 
 export function initAppearance() {

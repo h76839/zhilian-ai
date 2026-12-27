@@ -15,7 +15,7 @@ export function AnswerPanel({ question, correct, recite, grade, saving }: {
   return <section className="answer-panel">
     <div className="mb-3 flex flex-wrap items-center gap-3">
       {correct !== undefined && <span className={'inline-flex items-center gap-1 font-semibold ' +
-        (correct ? 'text-brand' : 'text-rose-600')}>
+        (correct ? 'text-positive' : 'text-rose-600')}>
         {correct ? <CheckCircle2 size={19}/> : <XCircle size={19}/>}
         {correct ? '回答正确' : '回答错误'}
       </span>}

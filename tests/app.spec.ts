@@ -30,7 +30,7 @@ test('题库初始化、收藏、Blob、错题统计和路由', async ({ page },
     }
   })
   expect(data).toEqual({
-    tables: ['aiChats', 'answerRecords', 'banks', 'images', 'questions'], count: 1,
+    tables: ['aiChats', 'annotations', 'answerRecords', 'banks', 'images', 'questions'], count: 1,
     types: ['single', 'multiple', 'judge', 'short', 'single', 'multiple'], formula: true, favorites: [true],
     image: ['image/png', 4], rejectedDuplicate: true,
   })
@@ -121,6 +121,37 @@ test.describe('触屏布局', () => {
       }
     }
   })
+})
+
+test('DeepSeek 教程可在手机上阅读，查看后可测试及保存', async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.route('https://api.deepseek.com/**', async route => {
+    expect(route.request().url()).toBe('https://api.deepseek.com/chat/completions')
+    expect(route.request().postDataJSON()).toMatchObject({ model: 'deepseek-flash', thinking: { type: 'disabled' } })
+    await route.fulfill({ json: { choices: [{ message: { content: 'OK' } }] } })
+  })
+  await page.goto('/settings')
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.getByRole('button', { name: 'DeepSeek 新手教程' }).click()
+  const guide = page.getByRole('dialog', { name: 'DeepSeek 新手教程' })
+  await expect(guide.getByRole('link', { name: /sign_in/ })).toHaveAttribute('href', 'https://platform.deepseek.com/sign_in')
+  await expect(guide.getByRole('link', { name: /API keys/ }).first()).toHaveAttribute('href', 'https://platform.deepseek.com/api_keys')
+  await expect(guide).toContainText('deepseek-flash')
+  await expect.poll(() => guide.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  expect(await guide.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await guide.getByRole('button', { name: '关闭' }).click()
+  await expect(page.getByLabel('Base URL', { exact: true })).toHaveValue('https://api.openai.com/v1')
+  await page.getByLabel('Base URL', { exact: true }).fill('https://api.deepseek.com')
+  await page.getByLabel('API Key', { exact: true }).fill('masked-example-for-this-guide-only')
+  await page.getByLabel(/解析模型 Chat/).fill('deepseek-flash')
+  await page.setViewportSize({ width: 1360, height: 1000 })
+  await page.locator('.settings-form').screenshot({ path: info.outputPath('deepseek-settings.png') })
+  await page.getByRole('button', { name: '测试 API 连通性' }).click()
+  await expect(page.getByText(/连接成功/)).toBeVisible()
+  await page.getByRole('button', { name: '保存设置' }).click()
+  await expect(page.getByText('设置已保存')).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel(/解析模型 Chat/)).toHaveValue('deepseek-flash')
 })
 
 test('五千道题的索引统计与持久化', async ({ page }) => {

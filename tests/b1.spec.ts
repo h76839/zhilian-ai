@@ -177,7 +177,7 @@ test('B1 PDF 视觉模式纯选项页成功，下一页子题正常入组', asyn
   expect(calls).toBe(2)
 })
 
-test('B1 本地旧库从版本 1 升级后保留五表、原索引和历史数据', async ({page}) => {
+test('B1 本地旧库从版本 1 升级后保留原有五表、索引并新增笔迹表', async ({page}) => {
   await page.goto('/logo.svg')
   await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
     const r=indexedDB.open('AIQuizDB',10)
@@ -208,11 +208,11 @@ test('B1 本地旧库从版本 1 升级后保留五表、原索引和历史数�
       const tx=database.transaction(names)
       const counts=names.map(n=>tx.objectStore(n).count())
       const keys=Array.from(tx.objectStore('questions').indexNames)
-      const unique=tx.objectStore('aiChats').index('questionId').unique
+      const unique=['aiChats','annotations'].every(n=>tx.objectStore(n).index('questionId').unique)
       tx.oncomplete=()=>{resolve({version:database.version,counts:counts.map(c=>c.result),keys,unique});database.close()}
     }
   }))
-  expect(state).toEqual({version:20,counts:[1,1,1,1,1],keys:['[bankId+groupId]','bankId','isFavorite','lastAnsweredAt','type','wrongCount'],unique:true})
+  expect(state).toEqual({version:30,counts:[1,0,1,1,1,1],keys:['[bankId+groupId]','bankId','isFavorite','lastAnsweredAt','type','wrongCount'],unique:true})
   await page.getByText('顺序刷题').click()
   await expect(page.locator('.stem')).toContainText('旧题')
   await expect(page.getByLabel('取消收藏')).toBeVisible()

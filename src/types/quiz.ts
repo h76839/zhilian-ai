@@ -9,6 +9,24 @@ export interface Bank {
 export type QuestionType = 'single' | 'multiple' | 'judge' | 'fill' | 'short'
 export type AnswerSource = 'original' | 'auto_matched' | 'ai_inferred'
 
+export interface Stroke {
+  id: string
+  tool: 'pen' | 'highlighter'
+  color: string
+  size: number
+  points: [number, number, number][]
+  // 可选的局部布局用于题干换行后重新定位笔迹，原始点仍相对于整张画布。
+  anchor?: { key: string; x: number; y: number; width: number; height: number }
+}
+
+export interface QuestionAnnotation {
+  id?: number
+  questionId: number
+  overlayStrokes: Stroke[]
+  scratchpadStrokes: Stroke[]
+  updatedAt: number
+}
+
 export interface Question {
   id?: number
   bankId: number
