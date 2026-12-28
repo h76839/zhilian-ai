@@ -18,14 +18,19 @@
 
 </div>
 
-## v1.0.0 更新亮点
+## v1.0.1 更新亮点
+
+- **从首页配置 AI**　点击学习概览下方的「配置 AI 解析与追问」，进入设置查看 DeepSeek 新手教程。填写并保存密钥后，入口会显示「管理 AI 设置」。
+- **更新前备份题库**　点击「更新软件前，请先导出题库」再选「保存 JSON」，把全量备份保存到应用外。默认不导出设置和 API 密钥。
+
+[查看本次更新日志（TXT）](docs/releases/zhilian-ai-v1.0.1.txt) · [查看全部版本](https://github.com/h76839/zhilian-ai/releases)
+
+### 主要功能
 
 - **在题目上做笔记**　圈出病例里的关键词、划掉干扰项，点「完成」就能继续答题。下次打开同一道题，批注还在。
 - **边看题，边演算**　平板横屏和电脑可以左右分屏，手机从底部展开草稿纸。全量备份会带上笔迹，分享单套题库时默认不带。
 - **更快找到要练的题**　首页支持搜索题库名、简介和题目标签。学习日历用小圆点标出练习日，底部显示今天的答题次数与正确率。
 - **更容易开始用 AI**　在「AI 与系统设置」里打开「DeepSeek 新手教程」，逐步完成密钥创建、接口测试和保存。
-
-[查看本次更新日志（TXT）](docs/releases/zhilian-ai-v1.0.0.txt) · [查看全部版本](https://github.com/h76839/zhilian-ai/releases)
 
 ## 下载安装
 
@@ -247,11 +252,11 @@ npm install && npm run dev
 [Release 工作流](.github/workflows/release.yml) 在推送 `v*` 标签或手动运行时触发。发布稳定版可执行以下命令。
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
-也可在 **Actions → Release → Run workflow** 选择分支，输入 `1.0.1` 或 `v1.0.1-rc.1`。请使用未占用的版本号。Windows 和 Android 并行构建，两个任务通过后才会创建 Release 并附上三个安装包。若有对应的 `docs/releases/zhilian-ai-v版本号.txt`，会同时附上更新日志。仅发版任务有仓库内容写权限，使用 GitHub 内置令牌，不需要模型密钥。
+也可在 **Actions → Release → Run workflow** 选择分支，输入 `1.0.2` 或 `v1.0.2-rc.1`。请使用未占用的版本号。Windows 和 Android 并行构建，两个任务通过后才会创建 Release 并附上三个安装包。若有对应的 `docs/releases/zhilian-ai-v版本号.txt`，会同时附上更新日志。仅发版任务有仓库内容写权限，使用 GitHub 内置令牌，不需要模型密钥。
 
 工作流用 Node 20 校验版本、Java 17 准备 SDK，实际构建使用 Node 24 和 JDK 21，以满足 [Capacitor 8](https://capacitorjs.com/docs/updating/8-0)、PDF.js、Electron 和安卓源码要求。
 

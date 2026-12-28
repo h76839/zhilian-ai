@@ -9,7 +9,7 @@ function failure(error: unknown) {
   return error instanceof Error && error.name === 'Error' ? error.message : '操作失败，请检查文件和设备存储空间。'
 }
 
-function ExportDialog({ bank, close }: { bank?: Bank; close: () => void }) {
+export function ExportDialog({ bank, close }: { bank?: Bank; close: () => void }) {
   const [include, setInclude] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

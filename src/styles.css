@@ -122,6 +122,21 @@
   .metrics dt { @apply text-sm text-muted }
   .metrics dd { @apply mt-1 tabular-nums; font: 500 40px/1.1 Georgia,serif; letter-spacing:-.04em }
   .metrics dd.long-count { font-size:clamp(18px,2.2vw,28px) }
+  .home-guides {
+    @apply grid rounded-2xl border border-line bg-paper shadow-sm md:grid-cols-2;
+    margin-top:var(--flow-gap);
+  }
+  .home-guide {
+    @apply flex items-center gap-3 p-3 text-left text-muted transition hover:bg-canvas md:p-4;
+    min-height:var(--hit);
+  }
+  .home-guide:first-child { @apply rounded-t-2xl md:rounded-tr-none md:rounded-bl-2xl }
+  .home-guide + .home-guide { @apply rounded-b-2xl border-t border-line md:rounded-tr-2xl md:rounded-bl-none md:border-t-0 md:border-l }
+  .guide-icon { @apply grid size-9 shrink-0 place-items-center rounded-xl md:size-10 }
+  .home-guide strong { @apply block text-sm font-semibold text-ink lg:text-base }
+  .home-guide strong + span { @apply mt-1 block text-xs leading-5 text-pretty lg:text-sm }
+  .guide-action { @apply flex shrink-0 items-center gap-1 text-sm font-semibold }
+  .guide-action span { @apply hidden xl:inline }
   .home-grid { @apply mt-6 grid items-start gap-6 }
   .bank-heading { @apply mb-3 flex min-h-11 flex-wrap items-center justify-between gap-3 }
   .bank-heading h2, .calendar h2 { @apply flex items-center gap-2 }

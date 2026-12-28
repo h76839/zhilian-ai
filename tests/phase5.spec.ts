@@ -27,6 +27,28 @@ const fixture = {
   answerRecords:[{id:1,bankId:1,questionId:1,userAnswer:['B'],isCorrect:false,answeredAt:2}],
 }
 
+test('首页引导进入 AI 设置，更新前可直接导出不含密钥的全量备份', async ({page}) => {
+  await home(page)
+  const guides = page.getByRole('region', { name: 'AI 设置与更新提醒' })
+  await guides.getByRole('link', { name: /配置 AI 解析与追问/ }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.getByRole('button', { name: 'DeepSeek 新手教程' })).toBeVisible()
+  await page.locator('#api-key').fill('demo-only')
+  await page.getByRole('button', { name: '保存设置' }).click()
+  await page.getByRole('link', { name: '题库首页' }).click()
+  await expect(guides.getByRole('link', { name: /管理 AI 设置/ })).toBeVisible()
+  await page.setViewportSize({width:390,height:844})
+  const backup = guides.getByRole('button', { name: /更新软件前/ })
+  await expect(backup).toBeInViewport({ratio:1})
+  await backup.click()
+  await expect(page.getByLabel('同时导出设置与 API 配置')).not.toBeChecked()
+  const data = await download(page)
+  expect(data.kind).toBe('full')
+  expect(data.questions).toHaveLength(6)
+  expect(data.settings).toBeUndefined()
+  expect(JSON.stringify(data)).not.toContain('demo-only')
+})
+
 test('全量迁移重映射五表、保留共享图片，分享去掉个人数据和双密钥',async ({page})=>{
   await home(page)
   await page.evaluate(()=>localStorage.setItem('ai_quiz_settings',JSON.stringify({apiKey:'secret-chat',visionApiKey:'secret-vision'})))

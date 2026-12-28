@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Trash2, BookOpenCheck, ListOrdered, RotateCcw, Shuffle, BookOpen, CalendarDays, Search, Plus, WandSparkles, X, FolderPlus, ArrowUpRight } from 'lucide-react'
+import { Trash2, BookOpenCheck, ListOrdered, RotateCcw, Shuffle, BookOpen, CalendarDays, Search, Plus, WandSparkles, X, FolderPlus, ArrowUpRight, Sparkles, ShieldCheck, ChevronRight } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { db, deleteBank, getBankSummaries, seedSampleBank } from '../db/database'
 
@@ -10,10 +10,35 @@ import { isSample } from '../db/sample'
 import { studyLandscape } from '../components/StudyLandscape'
 import { StudyCalendar } from '../components/StudyCalendar'
 import { Modal } from '../components/Modal'
-import { BackupImport, BankExport } from '../components/BackupControls'
+import { loadSettings } from '../services/settings'
+import { BackupImport, BankExport, ExportDialog } from '../components/BackupControls'
 
 const date = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
 const sampleFlag = 'ai_quiz_sample_initialized'
+
+function HomeGuides() {
+  const [exportOpen, setExportOpen] = useState(false)
+  const hasKey = Boolean(loadSettings().apiKey.trim())
+  return <section className="home-guides" aria-label="AI 设置与更新提醒">
+    <Link to="/settings" className="home-guide">
+      <span className="guide-icon bg-ai-bg text-ai-text"><Sparkles size={20}/></span>
+      <span className="flex-1">
+        <strong>{hasKey ? '管理 AI 设置' : '配置 AI 解析与追问'}</strong>
+        <span>{hasKey ? '切换解析模型，测试接口连接。' : '前往设置，查看 DeepSeek 新手教程。'}</span>
+      </span>
+      <span className="guide-action text-ai-text"><span>去设置</span><ChevronRight size={16}/></span>
+    </Link>
+    <button type="button" className="home-guide" onClick={() => setExportOpen(true)} aria-haspopup="dialog">
+      <span className="guide-icon bg-amber-50 text-amber-700"><ShieldCheck size={21}/></span>
+      <span className="flex-1">
+        <strong>更新软件前，请先导出题库</strong>
+        <span>题库仅存本机，请备份到应用外。</span>
+      </span>
+      <span className="guide-action text-amber-700"><span>立即备份</span><ChevronRight size={16}/></span>
+    </button>
+    {exportOpen && <ExportDialog close={() => setExportOpen(false)}/>}
+  </section>
+}
 
 export function BankHome() {
   const [query, setQuery] = useState('')
@@ -145,6 +170,7 @@ export function BankHome() {
         )}
       </dl>
     </section>
+    <HomeGuides/>
     <div className="home-grid">
     <section className="min-w-0">
       <div className="bank-heading">
